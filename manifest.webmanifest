@@ -1,0 +1,18 @@
+{
+  "id": "/MYOPIT/",
+  "name": "MYOPIT (test)",
+  "short_name": "MYOPIT",
+  "description": "Manuel des Ordres Permanents PIT, consultable hors ligne",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#272138",
+  "theme_color": "#272138",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

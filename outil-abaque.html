@@ -1,0 +1,121 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Abaque pédiatrique</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15132b);--ink:light-dark(#1d1a4b,#f3f1ff);--soft:light-dark(#57547d,#b5b1d6);--line:light-dark(#dcdaea,#34315a);--band:light-dark(#ffd23f,#4a3c00);--bink:light-dark(#1d1a4b,#ffe89a);--fill:light-dark(#c9d6ff,#2c3a80);--curve:light-dark(#2f4fd0,#93a8ff);--hot:light-dark(#d3213d,#ff8496)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",Verdana,sans-serif;overflow-x:clip}
+.in{max-width:1080px;margin:auto;padding-inline:max(16px,3vw)}
+h1,h2,p,dl,dd{margin:0}button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--curve);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.top{background:var(--band);color:var(--bink)}.top .in{padding-top:22px}
+h1{font-size:clamp(32px,5vw,44px);line-height:1.05}
+.ctl{position:sticky;top:0;z-index:2;background:var(--band);color:var(--bink)}
+.ctl .in{display:grid;grid-template-columns:auto 1fr auto;gap:8px 20px;align-items:center;padding-block:12px 14px}
+.seg{display:inline-flex;justify-self:start;border:2px solid var(--bink);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:none;min-height:44px;padding:0 14px}
+.seg button[aria-pressed=true]{background:var(--bink);color:var(--band);font-weight:700}
+#age{font-size:clamp(26px,4.5vw,38px);font-weight:700;line-height:1.1;text-align:center}
+.sl{grid-column:1/-1;display:flex;gap:12px;align-items:center}
+.sl button{flex:none;width:44px;height:44px;border:2px solid var(--bink);border-radius:50%;background:none;font-size:24px;line-height:1}
+#r{flex:1;height:44px;margin:0;accent-color:var(--bink);cursor:pointer}
+@media(max-width:520px){.ctl .in{grid-template-columns:1fr auto;gap:6px 10px}#age{grid-column:1/-1;grid-row:1;text-align:left}.seg button{padding:0 11px}.seg:last-of-type{justify-self:end}}
+</style>
+<div class="top"><div class="in"><h1>Abaque pédiatrique</h1></div></div>
+<div class="ctl"><div class="in">
+<div class="seg" role="group" aria-label="Sexe"><button id="sF">Fille</button><button id="sG">Garçon</button></div>
+<output id="age" for="r"></output>
+<div class="seg" role="group" aria-label="Unité d'âge"><button id="uM">Mois</button><button id="uA">Années</button></div>
+<div class="sl"><button id="dn" aria-label="Diminuer l'âge">−</button><input type="range" id="r" aria-label="Âge"><button id="up" aria-label="Augmenter l'âge">+</button></div>
+</div></div>
+<style>
+#rows{padding-block:6px 0}
+.row{display:grid;grid-template-columns:minmax(0,11fr) minmax(0,12fr) minmax(0,20fr);gap:4px 20px;align-items:center;border-bottom:1px solid var(--line);padding-block:10px}
+.row h2{font-size:17px;line-height:1.25}.row h2 small{display:block;font-weight:400;font-size:14px;color:var(--soft)}
+.v{font-size:34px;font-weight:700;line-height:1.1;white-space:nowrap}.v small{font-size:16px;font-weight:400}
+.row p{font-size:14px;color:var(--soft)}.min .v{color:var(--hot)}
+svg{display:block;width:100%;height:72px;cursor:crosshair;touch-action:pan-y}
+svg text{font-size:13px;fill:var(--soft)}
+.ax svg{height:22px}.ax{border:0;padding-block:2px}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}.row h2{grid-column:1/-1}.v{font-size:27px}svg{height:62px}}
+.foot{padding-block:10px 40px;display:grid;gap:14px;font-size:15px}.foot p{max-width:75ch}
+#cp{justify-self:start;min-height:44px;border:2px solid var(--ink);background:none;border-radius:10px;padding:0 18px;font-weight:700}
+a{color:var(--curve)}
+</style>
+<main class="in"><div id="rows"></div>
+<div class="foot"><button id="cp">Copier les valeurs</button>
+<p><strong>Lecture.</strong> Fréquences : limites inférieure et supérieure. PA systolique : 50ᵉ percentile (p50) ; minimum : 5ᵉ percentile (p5), pour un enfant de taille médiane. Taille, poids et périmètre crânien : p50, avec p3 et p97. Sur les courbes, les premières années sont élargies ; un clic y choisit l'âge.</p>
+<p><strong>Limites.</strong> La table ERC ne distingue pas les sexes et commence à 1 mois : aucune constante vitale n'est donc affichée avant cet âge. Entre deux âges publiés, les valeurs sont interpolées. Les prématurés ne sont pas couverts. Aide-mémoire : ne remplace ni le jugement clinique, ni la pesée réelle pour un calcul de dose.</p>
+<p><strong>Sources.</strong> Constantes vitales : <a target="_blank" rel="noopener" href="https://doi.org/10.1016/j.resuscitation.2025.110767">ERC Guidelines 2025, Paediatric Life Support, table 2</a>. Croissance : <a target="_blank" rel="noopener" href="https://doi.org/10.3109/03014460903049074">Roelants et al. 2009, Flandre</a> (paramètres LMS du paquet R childsds).</p>
+</div></main>
+<script>{
+const G={"taille":{"G":[[0.0,1.0,50.7,0.04],[0.0833,1.0,55.2,0.036],[0.25,1.0,61.0,0.035],[0.5,1.0,67.9,0.033],[0.75,1.0,72.6,0.033],[1.0,1.0,76.3,0.032],[1.5,1.0,82.7,0.033],[2.0,1.0,87.9,0.035],[3.0,1.0,96.3,0.037],[4.0,1.0,103.5,0.039],[5.0,1.0,110.3,0.041],[6.0,1.0,117.2,0.042],[7.0,1.0,123.8,0.042],[8.0,1.0,129.9,0.042],[9.0,1.0,135.4,0.043],[10.0,1.0,140.5,0.043],[11.0,1.0,145.8,0.044],[12.0,1.0,152.0,0.046],[13.0,1.0,158.8,0.048],[14.0,1.0,166.0,0.047],[15.0,1.0,171.9,0.044],[16.0,1.0,175.8,0.041],[17.0,1.0,178.1,0.039],[18.0,1.0,179.4,0.038]],"F":[[0.0,1.0,50.0,0.04],[0.0833,1.0,53.9,0.034],[0.25,1.0,59.6,0.034],[0.5,1.0,66.4,0.033],[0.75,1.0,70.9,0.033],[1.0,1.0,74.7,0.033],[1.5,1.0,81.4,0.034],[2.0,1.0,86.8,0.035500000000000004],[3.0,1.0,95.3,0.038],[4.0,1.0,102.4,0.04],[5.0,1.0,109.5,0.041],[6.0,1.0,116.4,0.042],[7.0,1.0,123.0,0.043],[8.0,1.0,129.0,0.044],[9.0,1.0,134.3,0.044],[10.0,1.0,139.9,0.046],[11.0,1.0,146.6,0.047],[12.0,1.0,153.2,0.046],[13.0,1.0,158.7,0.043],[14.0,1.0,162.4,0.04],[15.0,1.0,164.7,0.038],[16.0,1.0,165.8,0.036],[17.0,1.0,166.2,0.036],[18.0,1.0,166.3,0.036]]},"poids":{"G":[[0.0,0.7,3.5,0.133],[0.0833,0.7,4.5,0.109],[0.25,0.5,6.1,0.108],[0.5,0.3,7.9,0.106],[0.75,0.1,9.1,0.105],[1.0,0.0,10.0,0.105],[1.5,-0.2,11.5,0.105],[2.0,-0.3,12.6,0.106],[3.0,-0.6,14.8,0.111],[4.0,-0.7,16.8,0.117],[5.0,-0.9,18.8,0.125],[6.0,-1.1,21.1,0.134],[7.0,-1.2,23.6,0.144],[8.0,-1.3,26.5,0.154],[9.0,-1.3,29.6,0.165],[10.0,-1.3,32.9,0.175],[11.0,-1.2,36.4,0.183],[12.0,-1.0,40.8,0.191],[13.0,-0.7,46.1,0.198],[14.0,-0.5,52.5,0.198],[15.0,-0.5,58.5,0.183],[16.0,-0.7,62.8,0.165],[17.0,-0.8,65.9,0.153],[18.0,-0.9,68.0,0.146]],"F":[[0.0,0.5,3.3,0.13],[0.0833,-0.1,4.2,0.107],[0.25,-0.1,5.6,0.107],[0.5,-0.2,7.3,0.106],[0.75,-0.3,8.4,0.106],[1.0,-0.3,9.3,0.106],[1.5,-0.4,10.8,0.108],[2.0,-0.4,12.1,0.109],[3.0,-0.5,14.3,0.115],[4.0,-0.6,16.3,0.122],[5.0,-0.7,18.5,0.132],[6.0,-0.8,20.7,0.144],[7.0,-0.9,23.4,0.157],[8.0,-0.9,26.6,0.169],[9.0,-0.9,29.8,0.18],[10.0,-0.9,33.3,0.192],[11.0,-0.8,37.5,0.203],[12.0,-0.7,42.3,0.205],[13.0,-0.7,47.1,0.194],[14.0,-0.9,51.5,0.175],[15.0,-1.0,54.9,0.162],[16.0,-1.2,57.2,0.155],[17.0,-1.3,58.5,0.153],[18.0,-1.3,59.2,0.152]]},"pc":{"G":[[0.0,-1.6,34.8,0.042],[0.0833,1.0,37.8,0.029],[0.25,1.0,40.9,0.029],[0.5,1.0,43.9,0.029],[0.75,1.0,45.6,0.029],[1.0,1.0,46.8,0.029],[1.5,1.0,48.2,0.029],[2.0,1.0,49.1,0.029],[3.0,1.0,50.2,0.03],[4.0,1.0,50.6,0.03],[5.0,1.0,51.1,0.03],[6.0,1.0,51.7,0.03],[7.0,1.0,52.1,0.03],[8.0,1.0,52.5,0.031],[9.0,1.0,52.8,0.031],[10.0,1.0,53.2,0.031],[11.0,1.0,53.6,0.031],[12.0,1.0,54.0,0.031],[13.0,1.0,54.5,0.031],[14.0,1.0,55.1,0.031],[15.0,1.0,55.7,0.032],[16.0,1.0,56.1,0.032],[17.0,1.0,56.4,0.032],[18.0,1.0,56.5,0.032]],"F":[[0.0,0.3,34.3,0.04],[0.0833,1.0,37.0,0.032],[0.25,1.0,39.7,0.031],[0.5,1.0,42.7,0.029],[0.75,1.0,44.4,0.029],[1.0,1.0,45.6,0.028],[1.5,1.0,47.0,0.029],[2.0,1.0,48.0,0.029],[3.0,1.0,49.2,0.03],[4.0,1.0,49.7,0.03],[5.0,1.0,50.1,0.03],[6.0,1.0,50.7,0.03],[7.0,1.0,51.3,0.031],[8.0,1.0,51.9,0.031],[9.0,1.0,52.2,0.031],[10.0,1.0,52.6,0.031],[11.0,1.0,53.1,0.031],[12.0,1.0,53.7,0.032],[13.0,1.0,54.2,0.032],[14.0,1.0,54.5,0.032],[15.0,1.0,54.7,0.032],[16.0,1.0,54.8,0.032],[17.0,1.0,54.8,0.032],[18.0,1.0,54.9,0.032]]}};
+const $=i=>document.getElementById(i),ages=[1/12,1,2,5,10,18];
+const T={fci:[110,100,90,70,60,60],fcs:[180,170,160,140,120,100],pas:[75,95,98,100,110,120],pam:[50,70,73,75,80,90],fri:[25,20,18,17,14,12],frs:[60,50,40,30,25,20]};
+const lin=(k,a)=>{if(a<1/12-1e-6)return null;let i=0;while(i<4&&a>ages[i+1])i++;return T[k][i]+(T[k][i+1]-T[k][i])*(a-ages[i])/(ages[i+1]-ages[i])};
+// interpolation cubique monotone (Fritsch-Carlson) des paramètres LMS
+const spline=(X,Y)=>{const n=X.length,h=[],d=[],m=[];for(let i=0;i<n-1;i++){h[i]=X[i+1]-X[i];d[i]=(Y[i+1]-Y[i])/h[i]}
+m[0]=d[0];m[n-1]=d[n-2];for(let i=1;i<n-1;i++){const p=2*h[i]+h[i-1],q=h[i]+2*h[i-1];m[i]=d[i-1]*d[i]<=0?0:(p+q)/(p/d[i-1]+q/d[i])}
+return x=>{let i=0;while(i<n-2&&x>X[i+1])i++;const t=(x-X[i])/h[i],u=1-t;return Y[i]*(1+2*t)*u*u+m[i]*h[i]*t*u*u+Y[i+1]*t*t*(3-2*t)-m[i+1]*h[i]*t*t*u}};
+const S={};for(const k in G){S[k]={};for(const s in G[k]){const D=G[k][s],X=D.map(d=>d[0]);S[k][s]=[1,2,3].map(j=>spline(X,D.map(d=>d[j])))}}
+const lms=(k,s,a,z)=>{const[l,m,v]=S[k][s].map(f=>f(a));return Math.abs(l)<1e-4?m*Math.exp(v*z):m*(1+l*v*z)**(1/l)};
+const Z=1.8808,f1=x=>x.toFixed(1).replace('.',','),f0=x=>''+Math.round(x);
+const lim=(a,b)=>({lo:x=>lin(a,x),hi:x=>lin(b,x)}),gr=k=>({lo:(x,s)=>lms(k,s,x,-Z),mid:(x,s)=>lms(k,s,x,0),hi:(x,s)=>lms(k,s,x,Z),f:f1});
+const P=[{n:'Fréquence cardiaque',u:'/min',d:'limites inf. et sup.',...lim('fci','fcs'),y:[40,190]},
+{n:'PA systolique',u:'mmHg',d:'p50',mid:x=>lin('pas',x),y:[40,130]},
+{n:'PA systolique minimum',u:'mmHg',d:'p5',mid:x=>lin('pam',x),y:[40,130],c:'min'},
+{n:'Fréquence respiratoire',u:'/min',d:'limites inf. et sup.',...lim('fri','frs'),y:[5,65]},
+{n:'Taille',u:'cm',d:'p50',...gr('taille'),y:[40,200]},
+{n:'Poids',u:'kg',d:'p50, ne pas utiliser pour une dose',...gr('poids'),y:[0,100]},
+{n:'Périmètre crânien',u:'cm',d:'p50',...gr('pc'),y:[30,62]}];
+let st={m:60,u:'A',s:'F'};
+const rows=$('rows');
+rows.innerHTML=P.map((p,i)=>`<section class="row ${p.c||''}"><h2>${p.n}<small>${p.d}</small></h2><div><div class="v" id="v${i}"></div><p id="p${i}"></p></div><svg id="g${i}" aria-hidden="true"></svg></section>`).join('')+'<div class="row ax"><svg id="ax" aria-hidden="true" style="grid-column:-2/-1"></svg></div>';
+const R=8,xs=(a,w)=>4+Math.sqrt(a/18)*(w-4-R);
+const val=p=>{const a=st.m/12,f=p.f||f0,g=k=>p[k]?p[k](a,st.s):null;
+if((g('mid')??g('lo'))==null)return{t:'—',r:'non défini avant 1 mois'};
+return p.mid?{t:f(g('mid')),r:p.lo?`p3 ${f(g('lo'))} – p97 ${f(g('hi'))}`:''}:{t:f(g('lo'))+' – '+f(g('hi')),r:''}};
+const lab=()=>{const m=st.m,y=Math.floor(m/12),r=m%12;if(st.u=='M')return m+' mois';return y==0?r+' mois':y+(y>1?' ans':' an')+(r?' '+r+' mois':'')};
+function draw(){const a=st.m/12;
+P.forEach((p,i)=>{const v=val(p);$('v'+i).textContent=v.t;if(v.t!='—'){const u=document.createElement('small');u.textContent=' '+p.u;$('v'+i).append(u)}$('p'+i).textContent=v.r;
+const e=$('g'+i),w=e.clientWidth,h=e.clientHeight;if(!w)return;
+const Y=q=>h-3-(q-p.y[0])/(p.y[1]-p.y[0])*(h-6),pt=[];const a0=p.f?0:Math.sqrt(1/12/18);for(let k=0;k<=90;k++){const t=a0+(1-a0)*k/90;pt.push(Math.max(t*t*18,p.f?0:1/12))}
+const L=k=>pt.map(x=>xs(x,w).toFixed(1)+' '+Y(p[k](x,st.s)).toFixed(1)),col=p.c?'var(--hot)':'var(--curve)';let o='';
+if(p.lo)o+=`<path d="M${L('lo').join('L')}L${L('hi').reverse().join('L')}Z" fill="var(--fill)"/>`;
+for(const k of p.mid?['mid']:['lo','hi'])o+=`<path d="M${L(k).join('L')}" fill="none" stroke="${col}" stroke-width="2.5"/>`;
+const X=xs(a,w);o+=`<path d="M${X} 0V${h}" stroke="var(--ink)" stroke-width="1.5"/>`;
+for(const k of p.mid?['mid']:['lo','hi']){const q=p[k](a,st.s);if(q!=null)o+=`<circle cx="${X}" cy="${Y(q)}" r="5" fill="${col}" stroke="var(--bg)" stroke-width="2"/>`}
+e.innerHTML=o});
+const e=$('ax'),w=e.clientWidth;e.innerHTML=[0,1,2,5,10,18].map(t=>`<text x="${xs(t,w)+(t==18?R:0)}" y="15" text-anchor="${t==0?'start':t==18?'end':'middle'}">${t==18?'18 ans':t}</text>`).join('')}
+function ui(){const M=st.u=='M',r=$('r');r.min=0;r.max=M?36:18;r.step=M?1:.5;r.value=M?st.m:st.m/12;r.setAttribute('aria-valuetext',lab());$('age').textContent=lab();
+for(const[i,b]of[['sF',st.s=='F'],['sG',st.s=='G'],['uM',M],['uA',!M]])$(i).setAttribute('aria-pressed',b);draw()}
+const set=m=>{const M=st.u=='M',q=M?1:6;st.m=Math.min(M?36:216,Math.max(0,Math.round(m/q)*q));ui()};
+$('r').oninput=e=>set(e.target.value*(st.u=='M'?1:12));
+$('dn').onclick=()=>set(st.m-(st.u=='M'?1:6));$('up').onclick=()=>set(st.m+(st.u=='M'?1:6));
+$('sF').onclick=()=>{st.s='F';ui()};$('sG').onclick=()=>{st.s='G';ui()};
+$('uM').onclick=()=>{st.u='M';set(st.m)};$('uA').onclick=()=>{st.u='A';set(st.m)};
+P.forEach((p,i)=>$('g'+i).onclick=e=>{const b=$('g'+i).getBoundingClientRect();const a=18*Math.min(1,Math.max(0,(e.clientX-b.left-4)/(b.width-4-R)))**2;st.u=a<2?'M':'A';set(a*12)});
+$('cp').onclick=async()=>{const t=(st.s=='F'?'Fille':'Garçon')+', '+lab()+'\n'+P.map(p=>{const v=val(p);return p.n+' ('+p.d+') : '+(v.t=='—'?v.r:v.t+' '+p.u+(v.r?' ('+v.r+')':''))}).join('\n');
+try{await navigator.clipboard.writeText(t);$('cp').textContent='Copié'}catch{$('cp').textContent='Copie impossible'}setTimeout(()=>$('cp').textContent='Copier les valeurs',1800)};
+const ro=new ResizeObserver(draw);ro.observe(rows);
+const h=window.claude?.hot,go=d=>{if(d&&d.s)st=d;ui()};h?.snapshot?.(()=>st);h?.ready?h.ready(go):go(h?.data);
+}</script><style>/* Habillage commun aux outils : couleurs et police de l'appli OP PIT */
+@font-face{font-family:"Atkinson";src:url(atkinson-hyperlegible-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Atkinson";src:url(atkinson-hyperlegible-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
+html:root{--bg:#272138;--raised:#342D47;--raised2:#3D3553;--line:#4A4260;--ink:#E8E2EE;--muted:#ABA2BC;--accent:#E6B469;--on-accent:#2A2118;--link:#F0C98A;
+--soft:var(--muted);--mut:var(--muted);--mute:var(--muted);--band:var(--raised);--bink:var(--ink);--panel:var(--raised);--pan:var(--raised);--field:var(--bg);--pet:#4B3F6B;--act:var(--accent);--actink:var(--on-accent);--on:var(--accent);--onink:var(--on-accent);--curve:var(--accent);--fill:color-mix(in srgb,var(--accent) 28%,transparent)}
+html:root[data-theme=light]{--bg:#ECE8F0;--raised:#F8F6FA;--raised2:#E2DCE9;--line:#C7BFD2;--ink:#2A2438;--muted:#62596F;--accent:#7A4E0E;--on-accent:#FFF9F0;--link:#7A4E0E}
+html body{font-family:"Atkinson",system-ui,sans-serif}
+html body :focus-visible{outline-color:var(--accent)}
+.manuel{border-left:4px solid var(--accent);background:var(--raised);padding:8px 10px;border-radius:0 6px 6px 0;font-size:15px;line-height:1.35;margin:8px 0}
+.top{display:none}a{color:var(--link)}</style>
+<script>/* Liaison avec l'appli : thème, taille du texte, situation à ouvrir */
+addEventListener('message',e=>{if(e.source!==parent)return;const d=e.data||{},r=document.documentElement;
+if(d.theme)r.dataset.theme=d.theme;if(d.fs)r.style.zoom=d.fs/17;
+if(d.sit)document.querySelector('#chips [data-s="'+d.sit+'"]')?.click()});
+parent.postMessage({outil:'pret'},'*');
+</script>
+</body></html>

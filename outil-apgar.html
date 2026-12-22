@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calculateur d’Apgar</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1b21);--ink:light-dark(#12303f,#e6f1f5);--soft:light-dark(#4b6470,#a5bcc6);--band:light-dark(#bfe0ee,#17394a);--line:light-dark(#c9d8df,#2f4853);--panel:light-dark(#eef6fa,#162730);--pink:light-dark(#f2a7bd,#a4506c);--blue:light-dark(#5fa8cc,#3f86a8);
+--low:light-dark(#b3261e,#ff9a90);--mid:light-dark(#8f5200,#f3bd6b);--ok:light-dark(#1b6e53,#7fd6b4);--lowb:light-dark(#fbe3e0,#3d2220);--midb:light-dark(#fcefd6,#3a2f1b);--okb:light-dark(#dff2ea,#17362d);
+--up:light-dark(#1260a0,#8cc8ff);--down:light-dark(#b0175a,#ff9cc4);--eq:light-dark(#56666e,#b3c2c9)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",Verdana,sans-serif;overflow-x:clip}
+h1,h2,p{margin:0}h1{font-size:clamp(26px,4vw,36px);line-height:1.05}h2{font-size:22px;line-height:1.2}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 16px;border:2px solid var(--ink);border-radius:8px;background:transparent;cursor:pointer;font-weight:700}
+button.main{background:var(--ink);color:var(--bg)}button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--down);outline-offset:2px}
+input[type=number]{width:76px;min-height:44px;padding:6px 8px;border:2px solid var(--line);border-radius:8px;background:var(--bg)}
+.wrap{max-width:1240px;margin:auto;padding-inline:max(16px,2.5vw)}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.soft{color:var(--soft);font-size:15px}
+.t-up{color:var(--up)}.t-down{color:var(--down)}.t-eq{color:var(--eq)}.l-low{color:var(--low)}.l-mid{color:var(--mid)}.l-ok{color:var(--ok)}
+html{scroll-padding-bottom:110px}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{background:var(--band);padding-block:20px 0}
+.top{display:flex;flex-wrap:wrap;gap:14px 32px;align-items:center;justify-content:space-between}
+#clock{font-size:clamp(44px,8vw,68px);line-height:1;font-weight:700;font-variant-numeric:tabular-nums}
+#marks{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px;margin-block:18px;padding:0;list-style:none}
+#marks li{background:var(--bg);border-radius:8px;padding:8px 10px;line-height:1.25;border:2px solid transparent}
+#marks b{display:block;font-size:18px}#marks span{font-size:14px}#marks .due{border-color:var(--down)}
+.stripe{height:14px;background:linear-gradient(var(--pink) 0 4px,var(--bg) 4px 7px,var(--blue) 7px 11px,var(--bg) 11px)}
+</style>
+<header><div class="wrap">
+ <div class="top"><div><h1>Calculateur d’Apgar</h1><p>Cinq critères cotés de 0 à 2, suivis dans le temps</p></div>
+  <div><div class="soft" id="clockLab">Chrono non démarré</div><div id="clock" role="timer">0:00</div></div>
+  <div class="row"><button class="main" id="start">Naissance : démarrer</button><button id="fix" hidden>Corriger le chrono</button><button id="new">Nouveau patient</button></div></div>
+ <ul id="marks"></ul></div><div class="stripe"></div></header>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:36px;padding-block:26px 40px}
+@media(min-width:1000px){main{grid-template-columns:minmax(0,11fr) minmax(0,10fr)}}
+fieldset{border:0;padding:0;margin:0 0 14px}legend{font-weight:700;padding:0;margin-bottom:5px}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.opts label{position:relative;display:block;cursor:pointer}
+.opts input,.times input[type=radio]{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.opts span{display:block;height:100%;min-height:72px;padding:6px 10px;border:2px solid var(--line);border-radius:8px;background:var(--panel);font-size:14px;line-height:1.25}
+.opts b{display:block;font-size:22px;line-height:1.2}
+input:checked+span{background:var(--ink)!important;color:var(--bg);border-color:var(--ink)!important}
+input:focus-visible+span{outline:3px solid var(--down);outline-offset:2px}
+.times{display:flex;flex-wrap:wrap;gap:8px}.times label{position:relative}
+.times label>span{display:grid;place-items:center;min-height:44px;min-width:48px;padding:6px 12px;border:2px solid var(--line);border-radius:8px;font-weight:700}
+.times input:disabled+span{opacity:.45}
+#other{margin-top:10px}
+.save{position:sticky;bottom:0;background:var(--bg);border-top:2px solid var(--ink);padding-block:12px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;z-index:2}
+#live{font-size:34px;font-weight:700;line-height:1}#liveNote{font-size:15px}
+#msg{min-height:24px;font-weight:700;margin-top:6px}
+.headl{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;min-height:44px;flex-wrap:wrap}
+</style>
+<main class="wrap">
+<section aria-labelledby="hf"><div class="headl"><h2 id="hf">Nouvelle mesure</h2><button id="clear">Vider la saisie</button></div>
+<form id="f" autocomplete="off">
+ <fieldset><legend>Temps depuis la naissance</legend><div class="times" id="times"></div>
+  <div class="row" id="other" hidden><input type="number" id="mn" min="0" max="180" inputmode="numeric" aria-label="Minutes"> min <input type="number" id="sc" min="0" max="59" inputmode="numeric" aria-label="Secondes"> s</div></fieldset>
+ <div id="crit"></div>
+ <div class="save"><div><div id="live">–/10</div><div id="liveNote" aria-live="polite"></div></div><div class="row"><button type="button" id="cancel" hidden>Annuler</button><button class="main" id="save" disabled>Enregistrer</button></div></div>
+ <p id="msg" role="status"></p>
+</form></section>
+
+<style>
+#last{border-radius:10px;padding:14px 16px;background:var(--panel);display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 18px;align-items:center}
+#last.b-low{background:var(--lowb)}#last.b-mid{background:var(--midb)}#last.b-ok{background:var(--okb)}
+#last .n{font-size:52px;font-weight:700;line-height:1}#last .n small{font-size:20px}#last .tr{font-size:19px;font-weight:700}
+#chart{display:block;width:100%;height:270px;margin-block:14px}#chart text{font-size:13px;fill:var(--soft)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+th:first-child{text-align:left;position:sticky;left:0;background:var(--bg);min-width:108px;white-space:normal}td b{font-size:18px}td small{font-size:14px;font-weight:700;display:block}
+thead th{font-size:17px;border-bottom:2px solid var(--ink)}tr.tot td{border-top:2px solid var(--ink)}tr.tot b{font-size:24px}.scroll{overflow-x:auto}
+td button{padding:4px 8px;font-size:14px;border-width:1px;display:block;width:100%;margin-bottom:6px;min-width:82px}
+#sum{width:100%;min-height:170px;margin-top:10px;font:14px/1.45 monospace;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px}
+</style>
+<section aria-labelledby="he"><div class="headl"><h2 id="he">Évolution</h2><div class="row"><button id="demo">Voir un exemple</button><button id="copy" hidden>Copier le résumé</button></div></div>
+ <p id="demoNote" class="soft" hidden>Exemple fictif. « Nouveau patient » l’efface.</p>
+ <div id="last"></div><svg id="chart" role="img" aria-label="Courbe du score dans le temps"></svg>
+ <div class="scroll" id="scr"><table id="tab"></table></div>
+ <textarea id="sum" readonly hidden aria-label="Résumé à copier"></textarea></section>
+</main>
+
+<style>footer{background:var(--panel);padding-block:24px 32px}footer p{max-width:75ch;margin-bottom:10px;font-size:15px}
+dialog{border:0;border-radius:12px;padding:22px;background:var(--bg);color:var(--ink);max-width:min(420px,92vw)}dialog::backdrop{background:#0009}dialog p{margin-block:8px 16px}dialog .row+.row{margin-top:18px}</style>
+<footer><div class="wrap">
+ <p><b>Ne pas attendre le score pour réanimer.</b> Si une réanimation est nécessaire, elle débute avant le score à 1 minute. L’Apgar décrit l’état du nouveau-né et sa réponse, il ne pose pas de diagnostic.</p>
+ <p>Repères à 1 et 5 min, complétés ici par 10 min. Si le score est inférieur à 7 à 5 min, poursuivre toutes les 5 min jusqu’à 20 min. Les zones 0-3, 4-6 et 7-10 sont définies pour le score à 5 min chez l’enfant à terme ou proche du terme. La prématurité, les médicaments maternels et les malformations peuvent abaisser le score.</p>
+ <p>Source : avis AAP/ACOG « The Apgar Score » (2015). Outil d’aide non validé comme dispositif médical. Aucune mesure n’est sauvegardée : fermer ou recharger l’application efface tout.</p></div></footer>
+
+<dialog id="dNew"><h2>Effacer ce patient ?</h2><p>Le chrono et toutes les mesures seront supprimés définitivement.</p><div class="row"><button class="main" id="newYes">Tout effacer</button><button data-close>Annuler</button></div></dialog>
+<dialog id="dFix"><h2>Corriger le chrono</h2><p>Indiquer l’âge actuel du nouveau-né. Les mesures déjà enregistrées gardent leur temps.</p><div class="row"><input type="number" id="fm" min="0" max="180" inputmode="numeric" aria-label="Minutes"> min <input type="number" id="fs" min="0" max="59" inputmode="numeric" aria-label="Secondes"> s</div><div class="row"><button class="main" id="fixYes">Appliquer</button><button data-close>Annuler</button></div></dialog>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const C=[
+['Coloration',['Bleu ou pâle partout','Corps rose, extrémités bleues','Entièrement rose']],
+['Fréquence cardiaque',['Absente','Moins de 100/min','100/min ou plus']],
+['Réactivité',['Aucune réponse à la stimulation','Grimace','Cri vigoureux, toux ou éternuement']],
+['Tonus',['Flasque','Légère flexion des membres','Mouvements actifs']],
+['Respiration',['Absente','Lente, irrégulière, cri faible','Bonne, cri vigoureux']]];
+let S={birth:null,list:[],demo:false},edit=null,gone=null;
+const sum=v=>v.reduce((a,b)=>a+b,0);
+const clk=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+const fmt=s=>s%60?clk(s):s/60+' min';
+const lev=n=>n<4?['low','Bas']:n<7?['mid','Intermédiaire']:['ok','Rassurant'];
+const tr=d=>d>0?['up','▲ +'+d,'En hausse']:d<0?['down','▼ −'+-d,'En baisse']:['eq','= 0','Stable'];
+const age=()=>S.birth===null?null:Math.max(0,Math.floor((Date.now()-S.birth)/1000));
+const val=()=>C.map((_,i)=>{const e=document.querySelector(`input[name=c${i}]:checked`);return e?+e.value:null});
+const mode=()=>document.querySelector('input[name=t]:checked')?.value;
+const read=(m,s)=>{const a=$(m).value,b=$(s).value;if(a===''&&b==='')return null;const x=+a,y=+b;return Number.isInteger(x)&&Number.isInteger(y)&&x>=0&&x<=180&&y>=0&&y<60?x*60+y:null};
+const time=()=>{const m=mode();return !m?null:m==='c'?age():m==='o'?read('mn','sc'):+m*60};
+const say=t=>{$('msg').textContent=t};
+
+$('crit').innerHTML=C.map(([n,o],i)=>`<fieldset><legend>${n}</legend>${i===1?'<p class="manuel">Le manuel (OP 1) cote autrement : 0 si &lt; 80, 1 si 80-100, 2 si &gt; 100/min.</p>':''}<div class="opts">${o.map((d,v)=>`<label><input type="radio" id="c${i}-${v}" name="c${i}" value="${v}"><span><b>${v}</b>${d}</span></label>`).join('')}</div></fieldset>`).join('');
+$('times').innerHTML=[['c','Chrono'],[1,'1 min'],[5,'5 min'],[10,'10 min'],[15,'15 min'],[20,'20 min'],['o','Autre']].map(([v,l])=>`<label><input type="radio" id="t-${v}" name="t" value="${v}"><span>${l}</span></label>`).join('');
+
+function live(){
+ const v=val(),left=v.filter(x=>x===null).length,t=time(),n=sum(v.map(x=>x??0));
+ $('other').hidden=mode()!=='o';
+ $('live').textContent=left?'–/10':n+'/10';$('live').className=left?'':'l-'+lev(n)[0];
+ $('liveNote').textContent=left?`${left} critère${left>1?'s':''} à coter`:t===null?'Indiquer le temps':lev(n)[1]+(mode()!=='c'&&age()!==null&&t>age()+30?' · temps en avance sur le chrono':'');
+ $('save').disabled=left>0||t===null;
+ $('save').textContent=edit===null?'Enregistrer':'Enregistrer la modification';
+ $('cancel').hidden=edit===null;$('hf').textContent=edit===null?'Nouvelle mesure':'Modifier la mesure de '+fmt(edit);
+}
+function reset(){$('f').reset();edit=null;if(S.birth!==null)$('t-c').checked=true;live()}
+
+function marks(){
+ const a=age(),late=S.list.filter(e=>e.t>=240),bad=late.length&&sum(late[late.length-1].v)<7;
+ const M=[1,5,10];for(const m of[15,20])if(bad||S.list.some(e=>e.t>=m*60-60))M.push(m);
+ const h=M.map(m=>{const lo=m===1?30:m*60-60,hi=m*60+120;
+  const e=S.list.filter(x=>x.t>=lo&&x.t<hi).sort((x,y)=>Math.abs(x.t-m*60)-Math.abs(y.t-m*60))[0];
+  const due=!e&&a!==null&&a>=m*60&&a<hi;
+  const s=e?`<span class="l-${lev(sum(e.v))[0]}">Score ${sum(e.v)}/10</span>`:due?'<span class="t-down">À coter maintenant</span>':a!==null&&a>=hi?'<span>Non coté</span>':a!==null?`<span>Dans ${clk(m*60-a)}</span>`:'<span>À coter</span>';
+  return `<li class="${due?'due':''}"><b>${m} min</b>${s}</li>`}).join('');
+ if($('marks').dataset.h!==h){$('marks').innerHTML=h;$('marks').dataset.h=h}
+}
+function tick(){
+ const a=age();$('clock').textContent=clk(a??0);$('clockLab').textContent=a===null?'Chrono non démarré':'Âge du nouveau-né';
+ $('start').hidden=a!==null;$('fix').hidden=a===null;$('t-c').disabled=a===null;marks();
+ parent.postMessage({outil:'apgar',naissance:S.birth},'*');
+}
+function draw(){
+ const W=$('chart').clientWidth||600,H=270,L=34,R=18,T=26,B=32,last=S.list.length?S.list[S.list.length-1].t/60:0;
+ const X=Math.max(10,last)/(1-100/Math.max(220,W-L-R)),x=m=>L+m/X*(W-L-R),y=n=>T+(10-n)/10*(H-T-B);let h='';
+ for(const[a,b,k,l]of[[0,3.5,'low','Bas'],[3.5,6.5,'mid','Intermédiaire'],[6.5,10,'ok','Rassurant']])h+=`<rect x="${L}" y="${y(b)}" width="${W-L-R}" height="${y(a)-y(b)}" fill="var(--${k}b)"/><text x="${W-R-6}" y="${y(a)-6}" text-anchor="end" style="fill:var(--${k})">${l}</text>`;
+ for(const n of[0,3,7,10])h+=`<text x="${L-8}" y="${y(n)+4}" text-anchor="end">${n}</text>`;
+ const step=X>70?30:X>26?10:5;for(const m of[...(step===5?[1]:[]),...Array.from({length:Math.floor(X/step)},(_,i)=>(i+1)*step)])h+=`<line x1="${x(m)}" x2="${x(m)}" y1="${T}" y2="${H-B}" stroke="var(--line)"/><text x="${x(m)}" y="${H-11}" text-anchor="middle">${m}${m===1?' min':''}</text>`;
+ S.list.forEach((e,i)=>{if(i){const p=S.list[i-1],k=tr(sum(e.v)-sum(p.v))[0];h+=`<line x1="${x(p.t/60)}" y1="${y(sum(p.v))}" x2="${x(e.t/60)}" y2="${y(sum(e.v))}" stroke="var(--${k})" stroke-width="4" ${k==='eq'?'stroke-dasharray="7 5"':''}/>`}});
+ S.list.forEach(e=>{const n=sum(e.v);h+=`<circle cx="${x(e.t/60)}" cy="${y(n)}" r="7" fill="var(--bg)" stroke="var(--ink)" stroke-width="3"/><text x="${x(e.t/60)}" y="${y(n)-13}" text-anchor="middle" style="font-size:17px;font-weight:700;fill:var(--ink)">${n}</text>`});
+ $('chart').innerHTML=h;
+}
+function render(){
+ const A=S.list,e=A[A.length-1],p=A[A.length-2];
+ $('demo').hidden=A.length>0||S.birth!==null;$('demoNote').hidden=!S.demo;$('copy').hidden=!A.length;$('sum').hidden=true;
+ if(!e){$('last').className='';$('last').innerHTML='<div class="n">–</div><div>Aucune mesure. La première enregistrée s’affichera ici, les suivantes lui seront comparées.</div>'}
+ else{const n=sum(e.v),l=lev(n);let d='Première mesure, pas encore de comparaison.';
+  if(p){const k=tr(n-sum(p.v)),g=C.filter((_,i)=>e.v[i]>p.v[i]).map(c=>c[0].toLowerCase()),r=C.filter((_,i)=>e.v[i]<p.v[i]).map(c=>c[0].toLowerCase());
+   d=`<div class="tr t-${k[0]}">${k[1]} · ${k[2]} depuis ${fmt(p.t)}</div>${g.length?'<div>En progrès : '+g.join(', ')+'</div>':''}${r.length?'<div class="t-down"><b>En recul : '+r.join(', ')+'</b></div>':''}`}
+  $('last').className='b-'+l[0];$('last').innerHTML=`<div class="n l-${l[0]}">${n}<small>/10</small></div><div><b>${l[1]} à ${fmt(e.t)}</b>${p?d:'<div>'+d+'</div>'}</div>`}
+ const cell=(v,q)=>{const k=q===null?null:tr(v-q);return `<b>${v}</b><small class="${k?'t-'+k[0]:'soft'}">${k?(k[0]==='eq'?'=':k[1]):'–'}</small>`};
+ $('tab').innerHTML=A.length?`<thead><tr><th scope="col">Critère</th>${A.map(a=>`<th scope="col">${fmt(a.t)}</th>`).join('')}</tr></thead><tbody>${C.map((c,i)=>`<tr><th scope="row">${c[0]}</th>${A.map((a,j)=>`<td>${cell(a.v[i],j?A[j-1].v[i]:null)}</td>`).join('')}</tr>`).join('')}<tr class="tot"><th scope="row">Total</th>${A.map((a,j)=>`<td>${cell(sum(a.v),j?sum(A[j-1].v):null)}</td>`).join('')}</tr><tr><th scope="row"><span class="soft">Corriger</span></th>${A.map(a=>`<td><button data-e="${a.t}" aria-label="Modifier la mesure de ${fmt(a.t)}">Modifier</button><button data-d="${a.t}" aria-label="Supprimer la mesure de ${fmt(a.t)}">Supprimer</button></td>`).join('')}</tr></tbody>`:'';
+ $('scr').scrollLeft=1e5;draw();tick();live();
+}
+function undoable(t){say(t+' ');const b=document.createElement('button');b.type='button';b.textContent='Rétablir';b.onclick=()=>{if(!S.list.some(x=>x.t===gone.t))S.list.push(gone);S.list.sort((a,b)=>a.t-b.t);say('Mesure rétablie.');render()};$('msg').append(b)}
+
+$('f').addEventListener('input',()=>{live()});
+$('f').addEventListener('submit',ev=>{ev.preventDefault();
+ const v=val(),t=time();if(v.includes(null)||t===null)return;
+ if(S.demo&&edit===null){S.list=[];S.demo=false}
+ if(S.list.some(e=>e.t===t&&e.t!==edit)){say(`Une mesure existe déjà à ${fmt(t)}. La modifier dans le tableau ou choisir un autre temps.`);return}
+ if(edit!==null)S.list=S.list.filter(e=>e.t!==edit);
+ S.list.push({t,v});S.list.sort((a,b)=>a.t-b.t);
+ const was=edit!==null;reset();say(`${was?'Modification enregistrée':'Mesure enregistrée'} : ${sum(v)}/10 à ${fmt(t)}.`);render()});
+$('clear').onclick=$('cancel').onclick=()=>{reset();say('')};
+$('tab').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
+ if(b.dataset.e){const e=S.list.find(x=>x.t===+b.dataset.e);reset();edit=e.t;e.v.forEach((v,i)=>{$(`c${i}-${v}`).checked=true});$('t-o').checked=true;$('mn').value=Math.floor(e.t/60);$('sc').value=e.t%60;say('');live();$('hf').scrollIntoView({block:'start'})}
+ else{gone=S.list.find(x=>x.t===+b.dataset.d);S.list=S.list.filter(x=>x!==gone);if(edit===gone.t)reset();render();undoable(`Mesure de ${fmt(gone.t)} supprimée.`)}});
+$('start').onclick=()=>{if(S.demo){S.list=[];S.demo=false}S.birth=Date.now();tick();if(edit===null&&!mode())$('t-c').checked=true;render()};
+$('fix').onclick=()=>{const a=age();$('fm').value=Math.floor(a/60);$('fs').value=a%60;$('dFix').showModal()};
+$('fixYes').onclick=()=>{const a=read('fm','fs');if(a===null)return;S.birth=Date.now()-a*1000;$('dFix').close();tick();live()};
+$('new').onclick=()=>$('dNew').showModal();
+$('newYes').onclick=()=>{S={birth:null,list:[],demo:false};gone=null;$('dNew').close();reset();say('');render()};
+document.querySelectorAll('[data-close]').forEach(b=>{b.onclick=()=>b.closest('dialog').close()});
+$('demo').onclick=()=>{S.demo=true;S.list=[{t:60,v:[0,1,1,1,1]},{t:300,v:[1,2,1,1,1]},{t:600,v:[1,2,2,2,1]},{t:900,v:[2,2,2,1,1]}];render()};
+$('copy').onclick=async()=>{
+ const x=(S.demo?'EXEMPLE FICTIF\n':'')+'Score d’Apgar\n'+S.list.map((e,j)=>{const n=sum(e.v),p=S.list[j-1];return `${fmt(e.t)} : ${n}/10 (${lev(n)[1].toLowerCase()})${p?' '+tr(n-sum(p.v))[1]:''}\n  `+C.map((c,i)=>`${c[0]} ${e.v[i]}`).join(', ')}).join('\n');
+ $('sum').value=x;$('sum').hidden=false;
+ try{await navigator.clipboard.writeText(x);$('copy').textContent='Résumé copié'}catch{$('sum').focus();$('sum').select();$('copy').textContent='À copier ci-dessous'}
+ setTimeout(()=>{$('copy').textContent='Copier le résumé'},2500)};
+const ro=new ResizeObserver(draw);ro.observe($('chart'));
+setInterval(()=>{tick();if(mode()!=='o')live()},500);
+const boot=d=>{if(d?.list)S=d;tick();reset();render()};
+window.claude?.hot?.snapshot?.(()=>S);
+if(window.claude?.hot?.ready)window.claude.hot.ready(boot);else boot(window.claude?.hot?.data);
+}
+</script><style>/* Habillage commun aux outils : couleurs et police de l'appli OP PIT */
+@font-face{font-family:"Atkinson";src:url(atkinson-hyperlegible-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Atkinson";src:url(atkinson-hyperlegible-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
+html:root{--bg:#272138;--raised:#342D47;--raised2:#3D3553;--line:#4A4260;--ink:#E8E2EE;--muted:#ABA2BC;--accent:#E6B469;--on-accent:#2A2118;--link:#F0C98A;
+--soft:var(--muted);--mut:var(--muted);--mute:var(--muted);--band:var(--raised);--bink:var(--ink);--panel:var(--raised);--pan:var(--raised);--field:var(--bg);--pet:#4B3F6B;--act:var(--accent);--actink:var(--on-accent);--on:var(--accent);--onink:var(--on-accent);--curve:var(--accent);--fill:color-mix(in srgb,var(--accent) 28%,transparent)}
+html:root[data-theme=light]{--bg:#ECE8F0;--raised:#F8F6FA;--raised2:#E2DCE9;--line:#C7BFD2;--ink:#2A2438;--muted:#62596F;--accent:#7A4E0E;--on-accent:#FFF9F0;--link:#7A4E0E}
+html body{font-family:"Atkinson",system-ui,sans-serif}
+html body :focus-visible{outline-color:var(--accent)}
+.manuel{border-left:4px solid var(--accent);background:var(--raised);padding:8px 10px;border-radius:0 6px 6px 0;font-size:15px;line-height:1.35;margin:8px 0}
+header h1,header h1+p{display:none}html header{padding-top:12px}</style>
+<script>/* Liaison avec l'appli : thème, taille du texte, situation à ouvrir */
+addEventListener('message',e=>{if(e.source!==parent)return;const d=e.data||{},r=document.documentElement;
+if(d.theme)r.dataset.theme=d.theme;if(d.fs)r.style.zoom=d.fs/17;
+if(d.sit)document.querySelector('#chips [data-s="'+d.sit+'"]')?.click()});
+parent.postMessage({outil:'pret'},'*');
+</script>
+</body></html>

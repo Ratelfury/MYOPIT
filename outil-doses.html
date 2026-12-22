@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Doses enfant PIT</title>
+<style>
+/* Jaune ambulance pour la saisie, blanc pour les doses, rouge réservé aux alertes. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141512);--ink:light-dark(#14150f,#f4f4ec);--mute:light-dark(#55564c,#b6b7a9);--band:light-dark(#ffdf1b,#37310a);--field:light-dark(#fff,#1b1a0c);--line:light-dark(#d9d9cf,#3b3c34);--red:light-dark(#b3141c,#ff8f8a);--redbg:light-dark(#fdebea,#3b1817);--on:light-dark(#14150f,#ffdf1b);--onink:light-dark(#fff,#14150f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip}
+.w{max-width:1080px;margin:auto;padding-inline:16px}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid light-dark(#1456d9,#8db8ff);outline-offset:2px}
+h1,h2,h3,p{margin:0}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<style>
+#draft{background:light-dark(#b3141c,#7d1016);color:#fff;font-size:14px;line-height:1.4;padding-block:8px}
+#top{background:var(--band);padding-block:16px 18px}
+#top h1{font-size:22px;line-height:1.15}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.hd button{min-height:44px;padding:0 14px;border:2px solid var(--ink);background:none;border-radius:6px;font-weight:600}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:2px solid var(--ink);border-radius:8px;overflow:hidden;margin-block:14px}
+.seg button{min-height:48px;border:0;background:none;font-weight:600}
+.seg [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.pt{display:grid;gap:14px}
+.in{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.in.one{grid-template-columns:minmax(0,1fr)}
+.f label,.f .l{display:block;font-weight:600;font-size:15px;margin-bottom:4px}
+.box{display:flex;background:var(--field);border:2px solid var(--ink);border-radius:8px;overflow:hidden;height:60px}
+.box input{flex:1;width:100%;border:0;background:none;font-size:28px;font-weight:700;padding:0 10px;outline-offset:-4px}
+.box span{align-self:center;padding-right:12px;font-weight:600}
+.box button{border:0;border-left:1px solid var(--line);background:none;width:48px;font-size:14px}
+.box button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
+#msg{font-weight:600}#msg.bad{background:var(--redbg);color:var(--red);padding:8px 12px;border-radius:6px}
+@media(min-width:700px){.pt{grid-template-columns:3fr 2fr;align-items:end}}
+#bar{position:sticky;top:0;z-index:2;background:var(--ink);color:var(--bg)}
+#bar .w{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding-block:8px}
+#bar b{font-size:24px;line-height:1.2;white-space:nowrap}#bar span{font-size:14px;text-align:right}
+</style>
+<div id="draft"><div class="w"><b>Version de travail, non validée.</b> Ne pas utiliser en intervention avant l'accord du médecin référent.</div></div>
+<header id="top"><div class="w">
+  <div class="hd"><h1>Doses enfant PIT</h1><button id="reset" type="button">Nouveau patient</button></div>
+  <div class="seg" role="group" aria-label="Le poids est-il connu ?"><button id="mK" type="button" aria-pressed="true">Poids connu</button><button id="mE" type="button" aria-pressed="false">Poids inconnu</button></div>
+  <div class="pt">
+    <div class="in" id="inp">
+      <div class="f" id="fW"><label for="kg">Poids</label><div class="box"><input id="kg" inputmode="decimal" autocomplete="off"><span>kg</span></div></div>
+      <div class="f"><label for="age">Âge</label><div class="box"><input id="age" inputmode="numeric" autocomplete="off"><button id="uY" type="button" aria-pressed="true">ans</button><button id="uM" type="button" aria-pressed="false">mois</button></div></div>
+    </div>
+    <p id="msg" role="status"></p>
+  </div>
+</div></header>
+<div id="bar"><div class="w"><b id="bK">Poids ?</b><span id="bA"></span></div></div>
+<style>
+#chips{display:flex;flex-wrap:wrap;gap:8px;padding-block:16px 6px}
+#chips button{min-height:44px;padding:0 14px;border:1.5px solid var(--line);border-radius:6px;background:none;font-weight:600;font-size:15px}
+#chips [aria-pressed=true]{background:var(--on);color:var(--onink);border-color:var(--on)}
+section{padding-block:18px 8px}
+h2{font-size:24px;line-height:1.15;border-bottom:3px solid var(--ink);padding-bottom:8px}
+.d{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;padding-block:14px;border-bottom:1px solid var(--line)}
+.d h3{font-size:18px;line-height:1.25}.d .r{color:var(--mute);font-size:15px}
+.v{text-align:right;font-size:28px;font-weight:750;line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.v small{display:block;font-size:15px;font-weight:600;margin-top:4px}
+.v.q{font-size:16px;font-weight:600;color:var(--mute);white-space:normal;max-width:9.5em}
+.v.no{font-size:17px;color:var(--red);white-space:normal;max-width:9.5em}
+.n{grid-column:1/-1;font-size:15px}.n p+p{margin-top:2px}.c{color:var(--mute)}
+.a{background:var(--redbg);color:var(--red);padding:6px 10px;border-radius:5px;font-weight:600;margin-top:4px!important}
+.cap{font-weight:700}
+details{margin-block:28px 40px;border-top:3px solid var(--ink);padding-top:6px}
+summary{min-height:44px;display:flex;align-items:center;font-weight:700;font-size:18px;cursor:pointer}
+details li{margin-bottom:6px;max-width:75ch}details h3{margin-top:14px;font-size:16px}
+@media(min-width:820px){.d{grid-template-columns:minmax(0,4fr) minmax(0,5fr) minmax(150px,auto)}.n{grid-column:2;grid-row:1}.v{grid-column:3;grid-row:1}}
+</style>
+<main class="w">
+  <div id="chips" role="group" aria-label="Situation"></div>
+  <div id="out"></div>
+  <details id="rules"><summary>Règles appliquées et points à valider</summary>
+    <h3>Décisions provisoires, à confirmer par le médecin référent</h3>
+    <ul>
+      <li>Poids estimé = (âge + 4) × 2, de 1 à 10 ans seulement. En dehors, le poids est obligatoire.</li>
+      <li>À l'âge limite exact, la tranche supérieure s'applique dès l'anniversaire (2, 6 et 12 ans).</li>
+      <li>Sufentanil : 0,1 µg/kg, maximum 5 µg par dose et 10 µg au total.</li>
+      <li>Alizapride : 2 mg/kg avec le tramadol (OP 2 et 3), 1 mg/kg pour les vomissements (OP 30), maximum 50 mg dans les deux cas.</li>
+      <li>Eskétamine : 0,25 mg/kg. Le manuel imprime « 0,25 g/kg » et ne la prévoit que chez l'adulte.</li>
+      <li>Maximums ajoutés : paracétamol 1000 mg, TXA 1000 mg, tramadol 100 mg, méthylprednisolone 125 mg, ibuprofène 400 mg.</li>
+      <li>Tramadol : affiché avant 12 ans avec un avertissement.</li>
+    </ul>
+    <h3>Doses bloquées par prudence, hors manuel</h3>
+    <ul>
+      <li>Paracétamol IV jusqu'à 10 kg : le manuel donne 15 mg/kg, les documents de l'ANSM (France) 7,5 mg/kg.</li>
+      <li>Ibuprofène avant 3 mois ou sous 6 kg : la notice belge de Nurofen pour Enfants fixe ces minimums.</li>
+    </ul>
+    <h3>Non repris, car le manuel ne donne pas de dose enfant</h3>
+    <ul><li>Cordarone (FV/TV réfractaire), antihistaminiques dont la prométhazine, anxiolyse (OP 9), naloxone, kétamine.</li></ul>
+    <p class="c">Source : manuel des ordres permanents PIT, cluster Liège, version 03.2024.</p>
+  </details>
+</main>
+<script>
+{
+/* ================= RÈGLES À MODIFIER APRÈS AVIS MÉDICAL =================
+   perKg : dose par kg   max : plafond appliqué   ref : dose adulte, simple alerte
+   minM : âge minimum en mois   steps : doses fixes [âge min en mois, texte]      */
+const EST={minM:12,maxM:132,kg:m=>(m/12+4)*2};           // 1 à 10 ans inclus
+const SMUR='Appel CU 112 pour renfort SMUR';
+const SITS=[['acr','Arrêt cardiaque'],['conv','Convulsions'],['dou','Douleur'],['all','Allergie'],['resp','Respiratoire'],['hypo','Hypoglycémie'],['trau','Trauma et brûlure'],['vom','Vomissements'],['nn','Nouveau-né']];
+const R=[
+{s:'acr',n:'Choc électrique',r:'FV/TV sans pouls, biphasique',op:'OP 23',perKg:4,u:'J',ref:200,rt:'au-delà du 1er choc adulte (150-200 J)'},
+{s:'acr',n:'Adrénaline',r:'IV direct',op:'OP 21 et 23',perKg:.01,u:'mg',ml:.1,nt:['Dilution : 1 mg (1 ml) dans 9 ml de NaCl 0,9 %, soit 0,1 mg/ml.','Toutes les 3 à 5 minutes.']},
+{s:'conv',n:'Midazolam',r:'IV direct',op:'OP 7',perKg:.1,u:'mg',max:5,nt:['À répéter après 5 minutes si nécessaire.']},
+{s:'conv',n:'Midazolam',r:'IM, si pas de voie IV rapide',op:'OP 7',perKg:.2,u:'mg',max:10},
+{s:'conv',n:'Midazolam',r:'Intranasal ou intrabuccal',op:'OP 7',perKg:.2,u:'mg',max:5,minM:6,mt:'Pas avant 6 mois'},
+{s:'conv',n:'Lévétiracétam',r:'IV en 20 à 30 min, dans 100 ml NaCl 0,9 %',op:'OP 7',perKg:40,u:'mg',max:1000,w:['Convulsions réfractaires : renfort SMUR et accord du médecin référent.']},
+{s:'dou',g:'Douleur modérée',n:'Paracétamol',r:'PO ou suppositoire',op:'OP 2 et 3',perKg:15,u:'mg',max:1000,nt:['Contre-indiqué en cas de coup de chaleur ou d\'hyperthermie maligne (OP 10).']},
+{s:'dou',n:'Paracétamol',r:'IV en 15 à 30 min',op:'OP 2 et 3',perKg:15,u:'mg',max:1000,gt:10,gtx:'À valider jusqu\'à 10 kg',gw:'Le manuel donne 15 mg/kg, les documents de l\'ANSM 7,5 mg/kg jusqu\'à 10 kg.',nt:['Contre-indiqué en cas de coup de chaleur ou d\'hyperthermie maligne (OP 10).']},
+{s:'dou',n:'Ibuprofène',r:'PO ou suppositoire',op:'OP 2 et 3',perKg:10,u:'mg',max:400,minM:3,mt:'Pas avant 3 mois',minKg:6,kt:'Pas sous 6 kg',w:['Sauf si éruption cutanée de type varicelle.']},
+{s:'dou',n:'Tramadol',r:'IV en 15 à 30 min, dans 50 ou 100 ml NaCl 0,9 %',op:'OP 2 et 3',perKg:2,u:'mg',max:100,young:[144,'Moins de 12 ans : contre-indiqué par la FDA. Avis du médecin référent.'],nt:['À associer à l\'alizapride ci-dessous.']},
+{s:'dou',n:'Alizapride (Litican)',r:'IV, avec le tramadol',op:'OP 2 et 3',perKg:2,u:'mg',max:50},
+{s:'dou',n:'Sufentanil',r:'IV direct, douleur importante',op:'OP 2 et 3',perKg:.1,u:'µg',max:5,minM:72,mt:SMUR,nt:['À répéter une fois si nécessaire, maximum 10 µg au total.','Monitoring et oxygénothérapie.']},
+{s:'dou',n:'Eskétamine',r:'IV',op:'OP 2 et 3, partie adulte',perKg:.25,u:'mg',w:['Non prévu chez l\'enfant dans le manuel : avis médical requis.'],nt:['Aucun maximum dans le manuel. Monitoring et oxygénothérapie.']},
+{s:'all',n:'Adrénaline',r:'IM, choc anaphylactique',op:'OP 19',steps:[[0,'0,15 mg'],[72,'0,3 mg'],[144,'0,5 mg']],rule:'0,15 mg avant 6 ans, 0,3 mg de 6 à 11 ans, 0,5 mg dès 12 ans',more:[144,'À répéter après 5 minutes si pas d\'amélioration. Médecin référent après 2 injections.'],w:['Patient pédiatrique : renfort SMUR.']},
+{s:'all',n:'Méthylprednisolone',r:'IV direct',op:'OP 19',perKg:2,u:'mg',max:125},
+{s:'all',n:'Adrénaline',r:'Aérosol, détresse respiratoire ou œdème de Quincke',op:'OP 19',fix:'1 mg',rule:'Dose fixe, dans 4 ml de NaCl 0,9 %'},
+{s:'resp',n:'Salbutamol',r:'Aérosol, bronchospasme',op:'OP 15',steps:[[0,'10 gouttes'],[24,'20 gouttes']],rule:'10 gouttes avant 2 ans, 20 gouttes dès 2 ans, dans 4 ml de NaCl 0,9 %',nt:['À répéter si nécessaire, maximum 4 en une heure.']},
+{s:'resp',n:'Adrénaline',r:'Aérosol, stridor ou bronchospasme grave',op:'OP 15',fix:'1 mg',rule:'Dose fixe, dans 4 ml de NaCl 0,9 %',w:['Suspicion d\'épiglottite : renfort SMUR et ne rien faire.']},
+{s:'resp',n:'Budésonide',r:'Aérosol, stridor ou asthme connu',op:'OP 15',fix:'2 flapules',rule:'Dose fixe'},
+{s:'hypo',n:'Glucosé hypertonique',r:'IV lent, dilué dans du NaCl 0,9 %',op:'OP 11',perKg:.2,u:'g',ref:12,rt:'au-delà de la dose adulte (10-12 g)',nt:['Glycémie sous 60 mg/dl et GCS sous 13. Poursuivre avec une perfusion de glucosé 5 %.','Voie IO si la voie veineuse n\'est pas disponible.']},
+{s:'trau',n:'Acide tranexamique (TXA)',r:'IV en 10 min, dans 100 ml NaCl 0,9 %',op:'OP trauma',perKg:20,u:'mg',max:1000,w:['Pas de TXA si trauma crânien isolé.'],nt:['Hémorragie interne massive, avec ou sans trauma crânien.']},
+{s:'trau',n:'Remplissage NaCl 0,9 %',r:'Bolus IV, trauma',op:'OP trauma',perKg:10,u:'ml',ref:250,rt:'au-delà du bolus adulte (250 ml)',nt:['Jusqu\'à l\'objectif de PAS.']},
+{s:'trau',n:'Remplissage NaCl 0,9 %',r:'IV sur la 1re heure, brûlure de plus de 5 % SCB',op:'OP brûlures',perKg:20,u:'ml',nt:['Recalculer selon la SCB après une heure.']},
+{s:'trau',n:'Hydroxocobalamine (Cyanokit)',r:'IV, intoxication au cyanure',op:'OP brûlures',perKg:70,u:'mg',max:5000},
+{s:'vom',n:'Alizapride (Litican)',r:'IV lent',op:'OP 30',perKg:1,u:'mg',max:50},
+{s:'nn',n:'Adrénaline',r:'IV, bradycardie sous 60/min persistante',op:'OP 1',perKg:.01,u:'mg',ml:.1,maxM:1,nt:['Dilution : 1 ml d\'adrénaline (1 mg/ml) dans 9 ml de cristalloïde.']},
+{s:'nn',n:'Remplissage cristalloïde',r:'IV, hypovolémie suspectée',op:'OP 1',perKg:10,u:'ml',maxM:1,nt:['À répéter une fois si nécessaire.']},
+{s:'nn',n:'Glucosé 10 %',r:'IV direct, glycémie sous 0,25 g/l ou per os impossible',op:'OP 1',perKg:2,u:'ml',maxM:1,nt:['Entre 0,25 et 0,45 g/l : G30 % per os, seringue de 5 ml à téter.']}
+];
+/* ===================== FIN DES RÈGLES ===================== */
+const OPN={'OP trauma':'OP 25','OP brûlures':'OP 4'};
+const $=i=>document.getElementById(i);
+const f=x=>String(Math.round(x*1000)/1000).replace('.',',');
+const rnd=x=>x>=100?Math.round(x):x>=10?Math.round(x*10+1e-9)/10:x>=1?Math.round(x*100+1e-9)/100:Math.round(x*1000+1e-9)/1000;
+const num=s=>/^\s*\d+([.,]\d+)?\s*$/.test(s)?+s.trim().replace(',','.'):NaN;
+
+/* Calcul d'une ligne : kg et m (âge en mois) peuvent être null */
+function calc(d,kg,m){
+  const o={k:'q',v:'',sub:'',rule:d.rule||'',cap:'',al:[]};
+  if(d.perKg)o.rule=f(d.perKg)+' '+d.u+'/kg'+(d.max?', max '+f(d.max)+' '+d.u:'');
+  const stop=t=>{o.k='no';o.v=t;return o};
+  if(d.fix){o.k='ok';o.v=d.fix;return o}
+  if(d.maxM&&m!=null&&m>=d.maxM)return stop('Nouveau-né uniquement');
+  if(d.minM&&m!=null&&m<d.minM)return stop(d.mt);
+  if(d.minKg&&kg!=null&&kg<d.minKg)return stop(d.kt);
+  if(d.gt&&kg!=null&&kg<=d.gt){o.al.push(d.gw);return stop(d.gtx)}
+  if(d.steps){
+    if(m==null){o.v='Encodez l\'âge';return o}
+    o.k='ok';o.v=d.steps.filter(s=>m>=s[0]).pop()[1];
+    if(d.more&&m>=d.more[0])o.al.push(d.more[1]);return o}
+  if(kg==null){o.v='Encodez le poids';return o}
+  if((d.minM||d.maxM)&&m==null){o.v='Encodez l\'âge';return o}
+  const raw=d.perKg*kg,capd=d.max&&raw>=d.max-1e-9,dose=capd?d.max:rnd(raw);
+  o.k='ok';o.v=f(dose)+' '+d.u;o.dose=dose;
+  if(d.ml)o.sub='= '+f(rnd(d.ml*kg))+' ml dilué';
+  o.rule=f(d.perKg)+' '+d.u+'/kg × '+f(kg)+' kg = '+f(rnd(raw))+' '+d.u;
+  if(d.max)o.cap=capd?'Maximum appliqué : '+f(d.max)+' '+d.u:'Maximum '+f(d.max)+' '+d.u;
+  o.capd=capd;
+  if(d.ref&&raw>d.ref+1e-9)o.al.push('Attention : '+d.rt+'.');
+  if(d.young&&(m==null||m<d.young[0]))o.al.push(d.young[1]);
+  return o}
+
+let mode='K',unit='Y',sit='acr';
+function patient(){
+  const a=$('age').value,w=$('kg').value;let m=null,kg=null,e='',t='';
+  if(a.trim()){const x=num(a);
+    if(isNaN(x)||x%1)e='Âge : encodez un nombre entier.';
+    else if(unit=='Y'&&x==0)e='Moins d\'un an : encodez l\'âge en mois.';
+    else if(unit=='Y'&&x>17)e='Âge : 17 ans maximum.';
+    else if(unit=='M'&&x>35)e='Âge : à partir de 3 ans, encodez en années.';
+    else m=unit=='Y'?x*12:x}
+  if(mode=='K'){
+    if(w.trim()){const x=num(w);
+      if(isNaN(x))e='Poids : encodez un nombre, par exemple 12,5.';
+      else if(x<.5||x>100)e='Poids : entre 0,5 et 100 kg.';
+      else kg=x}
+    if(kg!=null&&m!=null&&!e){const[lo,hi]=m<1?[.5,6]:m<12?[2,14]:m<EST.maxM?[EST.kg(m)*.6,EST.kg(m)*2]:[18,100];
+      if(kg<lo||kg>hi)t='Poids inhabituel pour cet âge : vérifiez la saisie.'}
+    if(!e&&!t&&kg==null)t='Encodez le poids. L\'âge sert aux limites d\'âge et aux doses fixes.';
+    else if(!e&&!t&&m==null)t='Ajoute l\'âge pour les doses qui en dépendent.';
+  }else if(m!=null){
+    if(m>=EST.minM&&m<EST.maxM){kg=Math.round(EST.kg(m)*10)/10;t='Poids estimé : ('+f(Math.round(m/12*100)/100)+' + 4) × 2 = '+f(kg)+' kg'}
+    else e='La formule ne vaut que de 1 à 10 ans : il faut le poids réel.'
+  }else if(!e)t='Encodez l\'âge, de 1 à 10 ans, pour estimer le poids.';
+  return{kg,m,e,t,odd:/inhabituel/.test(t)}}
+
+function draw(){
+  const p=patient();if(p.e&&mode=='K'){p.kg=null;p.m=null}
+  $('msg').textContent=p.e||p.t;$('msg').className=p.e||p.odd?'bad':'';
+  $('bK').textContent=p.kg==null?'Poids ?':f(p.kg)+' kg'+(mode=='E'?' estimé':'');
+  $('bA').textContent=p.m==null?'Âge non encodé':unit=='Y'?p.m/12+(p.m>12?' ans':' an'):p.m+' mois';
+  $('fW').hidden=mode=='E';$('inp').className=mode=='E'?'in one':'in';
+  for(const[i,on]of[['mK',mode=='K'],['mE',mode=='E'],['uY',unit=='Y'],['uM',unit=='M']])$(i).setAttribute('aria-pressed',on);
+  $('chips').innerHTML=[...SITS,['*','Tout']].map(s=>`<button type="button" data-s="${s[0]}" aria-pressed="${s[0]==sit}">${s[1]}</button>`).join('');
+  $('out').innerHTML=SITS.filter(s=>sit=='*'||s[0]==sit).map(s=>`<section><h2>${s[1]}</h2>${R.filter(d=>d.s==s[0]).map(d=>{const o=calc(d,p.kg,p.m);
+    return`<div class="d"><div><h3>${d.n}</h3><p class="r">${d.r}</p></div><div class="v ${o.k}">${o.v}${o.sub?`<small>${o.sub}</small>`:''}</div><div class="n"><p class="c">${o.rule}. ${OPN[d.op]||d.op}</p>${o.cap?`<p class="${o.capd?'cap':'c'}">${o.cap}</p>`:''}${(d.nt||[]).map(x=>`<p>${x}</p>`).join('')}${[...o.al,...(d.w||[])].map(x=>`<p class="a">${x}</p>`).join('')}</div></div>`}).join('')}</section>`).join('')}
+
+$('mK').onclick=()=>{mode='K';draw()};$('mE').onclick=()=>{mode='E';draw()};
+$('uY').onclick=()=>{unit='Y';draw()};$('uM').onclick=()=>{unit='M';draw()};
+$('kg').oninput=$('age').oninput=draw;
+$('reset').onclick=()=>{$('kg').value=$('age').value='';mode='K';unit='Y';draw();$('kg').focus()};
+$('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;sit=b.dataset.s;draw();$('chips').querySelector(`[data-s="${sit}"]`).focus()};
+window.PIT={calc,R,EST};
+draw();
+}
+</script>
+<style>/* Habillage commun aux outils : couleurs et police de l'appli OP PIT */
+@font-face{font-family:"Atkinson";src:url(atkinson-hyperlegible-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Atkinson";src:url(atkinson-hyperlegible-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
+html:root{--bg:#272138;--raised:#342D47;--raised2:#3D3553;--line:#4A4260;--ink:#E8E2EE;--muted:#ABA2BC;--accent:#E6B469;--on-accent:#2A2118;--link:#F0C98A;
+--soft:var(--muted);--mut:var(--muted);--mute:var(--muted);--band:var(--raised);--bink:var(--ink);--panel:var(--raised);--pan:var(--raised);--field:var(--bg);--pet:#4B3F6B;--act:var(--accent);--actink:var(--on-accent);--on:var(--accent);--onink:var(--on-accent);--curve:var(--accent);--fill:color-mix(in srgb,var(--accent) 28%,transparent)}
+html:root[data-theme=light]{--bg:#ECE8F0;--raised:#F8F6FA;--raised2:#E2DCE9;--line:#C7BFD2;--ink:#2A2438;--muted:#62596F;--accent:#7A4E0E;--on-accent:#FFF9F0;--link:#7A4E0E}
+html body{font-family:"Atkinson",system-ui,sans-serif}
+html body :focus-visible{outline-color:var(--accent)}
+.manuel{border-left:4px solid var(--accent);background:var(--raised);padding:8px 10px;border-radius:0 6px 6px 0;font-size:15px;line-height:1.35;margin:8px 0}
+#top h1{display:none}#top .hd{justify-content:flex-end}</style>
+<script>/* Liaison avec l'appli : thème, taille du texte, situation à ouvrir */
+addEventListener('message',e=>{if(e.source!==parent)return;const d=e.data||{},r=document.documentElement;
+if(d.theme)r.dataset.theme=d.theme;if(d.fs)r.style.zoom=d.fs/17;
+if(d.sit)document.querySelector('#chips [data-s="'+d.sit+'"]')?.click()});
+parent.postMessage({outil:'pret'},'*');
+</script>
+</body>
+</html>

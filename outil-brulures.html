@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Calculateur de brûlures</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0a4a52">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1a1d);--ink:light-dark(#10262a,#e9f2f2);--mut:light-dark(#4b6266,#a5babd);--pan:light-dark(#eaf3f2,#14292d);--line:light-dark(#b9cfce,#35525a);--pet:#0a4a52;--act:light-dark(#0a4a52,#8fd6d8);--actink:light-dark(#fff,#08282d);--d2:#f28c28;--d3:#a3163f;--warn:light-dark(#fff0dc,#3d2912);--bad:light-dark(#fde5ea,#471523)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+h1,h2,h3,p{margin:0}h2{font-size:21px;line-height:1.2}h3{font-size:16px}
+button,input{font:inherit;color:inherit}[hidden]{display:none!important}
+button{min-height:44px;padding:6px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer;touch-action:manipulation}
+button[aria-pressed=true]{background:var(--act);color:var(--actink);border-color:var(--act)}
+button:disabled{opacity:.45;cursor:default}:focus-visible{outline:3px solid #2b9fb0;outline-offset:2px}
+.seg{display:flex}.seg button{flex:1 1 auto;white-space:nowrap;padding-inline:8px;border-radius:0;margin-left:-1.5px}.seg button:first-child{border-radius:8px 0 0 8px;margin:0}.seg button:last-child{border-radius:0 8px 8px 0}
+small,.mut{font-size:14px;color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--pet);color:#fff;padding:10px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header h1{font-size:19px;line-height:1.2}header p{font-size:14px;color:#cfe6e6}header div{flex:1}
+header button{background:transparent;border-color:#7fb0b3}
+</style>
+<header><div><h1>Calculateur de brûlures</h1><p id="who">Surface brûlée et remplissage</p></div><button id="new" hidden>Nouveau patient</button></header>
+
+<style>
+#start{flex:1;overflow:auto;padding:24px 16px}#start>*{max-width:980px;margin-inline:auto}
+#start h2{font-size:clamp(28px,5vw,40px);margin-bottom:18px}
+.big{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ages{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+.fig{display:flex;flex-direction:column;align-items:center;justify-content:end;gap:8px;background:var(--pan);border-color:transparent;padding:16px 8px;font-size:18px;font-weight:600}
+.fig:hover{border-color:var(--act)}.fig canvas{max-width:100%}
+#kids{margin-top:18px}#kids h3{margin-bottom:10px;font-size:18px}
+#start .mut{margin-top:22px;max-width:70ch;margin-left:auto;margin-right:auto}
+</style>
+<main id="start"><h2>Qui est le patient ?</h2>
+<div class="big"><button class="fig" id="adult">Adulte<small>16 ans et plus</small></button><button class="fig" id="child" aria-expanded="false">Enfant<small>De la naissance à 15 ans</small></button></div>
+<div id="kids" hidden><h3>Quel âge ?</h3><div class="ages" id="ages"></div></div>
+<p class="mut">Aide au calcul, sans certification de dispositif médical. Chaque résultat est à vérifier par un professionnel avant toute prescription. Aucune donnée n'est enregistrée ni envoyée.</p></main>
+
+<style>
+#work{flex:1;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr)}
+#tabs{padding:8px 16px;background:var(--pan)}
+#body{display:grid;min-height:0}
+#draw{display:flex;flex-direction:column;min-height:0}#draw,#fluid{grid-area:1/1}
+#work[data-tab=draw] #fluid,#work[data-tab=fluid] #draw{visibility:hidden}
+#sum{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 14px;padding:8px 16px}
+#sum b{font-size:32px;line-height:1;font-variant-numeric:tabular-nums}
+.k::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;background:var(--d2)}.k.t::before{background:repeating-linear-gradient(45deg,var(--d3) 0 3px,#6d0b29 3px 5px)}
+#sum select{margin-left:auto}
+#stage{flex:1;min-height:0;position:relative}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:crosshair}
+#side{position:absolute;left:10px;top:6px}#zoom{position:absolute;right:10px;top:6px;display:flex;flex-direction:column;gap:6px}#zoom button{width:44px;padding:0;font-size:20px}
+#tools{padding:8px 16px 10px;background:var(--pan);display:grid;gap:8px;grid-template-columns:minmax(0,1fr) auto}
+#deg{grid-column:1/-1}#deg button{font-weight:600}#deg [data-d="1"][aria-pressed=true]{background:var(--d2);border-color:var(--d2);color:#2a1400}#deg [data-d="2"][aria-pressed=true]{background:var(--d3);border-color:var(--d3);color:#fff}
+#size{display:flex;align-items:center;gap:8px;font-size:14px}#size input{flex:1;height:44px;accent-color:#0f7c88}
+#hint{grid-column:1/-1;font-size:14px;color:var(--mut)}
+@media(min-width:980px){#tabs{display:none}#work{grid-template-rows:minmax(0,1fr)}#body{grid-template-columns:minmax(0,1fr) 400px}#fluid{grid-area:1/2!important;border-left:1px solid var(--line)}#work #fluid,#work #draw{visibility:visible!important}}
+@media(min-width:700px){#tools{grid-template-columns:1fr auto auto}#deg{grid-column:auto}#size{grid-column:1/3}}
+@media(max-height:560px){#hint{display:none}}
+@media(max-width:600px){header:has(#new:not([hidden])) h1{display:none}header:has(#new:not([hidden])){padding-block:6px}header:has(#new:not([hidden])) p{color:#fff;font-size:16px;font-weight:600}#tabs{padding-block:6px}#sum{padding-block:6px 2px}#tools{gap:6px;padding-block:6px}#mode button{padding-inline:6px}}
+</style>
+<main id="work" data-tab="draw" hidden>
+<div id="tabs" class="seg"><button data-t="draw" aria-pressed="true">Surface brûlée</button><button data-t="fluid" aria-pressed="false">Remplissage</button></div>
+<div id="body">
+<section id="draw" aria-label="Surface brûlée">
+<div id="sum" aria-live="polite"><b id="tot">0 %</b><span class="k" id="t2">2e degré 0 %</span><span class="k t" id="t3">3e degré 0 %</span></div>
+<div id="meth" class="seg" style="padding:0 16px 6px"><button data-m="w" aria-pressed="true">Règle des 9 (Wallace)</button><button data-m="l" aria-pressed="false">Lund et Browder</button></div>
+<div id="stage"><canvas id="cv" role="img" aria-label="Schéma du corps à colorier"></canvas>
+<div id="side" class="seg"><button data-v="0" aria-pressed="true">Face</button><button data-v="1" aria-pressed="false">Dos</button></div>
+<div id="zoom"><button id="zi" aria-label="Zoomer">+</button><button id="zo" aria-label="Dézoomer">−</button><button id="zr" aria-label="Vue entière" style="font-size:14px">1:1</button></div></div>
+<div id="tools">
+<div id="deg" class="seg"><button data-d="1" aria-pressed="true">2e degré</button><button data-d="2" aria-pressed="false">3e degré</button><button data-d="0" aria-pressed="false">Gomme</button></div>
+<div id="mode" class="seg"><button data-z="0" aria-pressed="true">Pinceau</button><button data-z="1" aria-pressed="false">Zone</button></div>
+<button id="undo" disabled>Annuler</button>
+<label id="size">Taille <input type="range" id="br" min="5" max="40" value="13"></label>
+<button id="clr" disabled>Tout effacer</button>
+<p id="hint">Deux doigts pour zoomer. Ne pas colorier le 1er degré.</p>
+</div></section>
+
+<style>
+#fluid{overflow:auto;padding:14px 16px 28px;background:var(--bg)}#fluid>*{max-width:640px;margin-inline:auto}
+.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-block:12px}
+.f label,.f .l{display:block;font-size:14px;font-weight:600}.f .w{grid-column:1/-1}
+.f input{width:100%;height:46px;margin-top:4px;padding:6px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);font-size:18px}.f .seg{margin-top:4px}
+#res{display:grid;gap:12px}.now{background:var(--pet);color:#fff;border-radius:10px;padding:16px}.now b{display:block;font-size:44px;line-height:1.1;font-variant-numeric:tabular-nums}.now p+p{margin-top:4px}
+.al{padding:10px 12px;border-radius:8px;background:var(--warn);font-size:15px}.al.b{background:var(--bad);font-weight:600}
+dl{margin:0}dl div{display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:1px solid var(--line)}dt{font-size:15px}dd{margin:0;font-weight:650;text-align:right;font-variant-numeric:tabular-nums}
+details{margin-top:14px;border-top:1px solid var(--line)}summary{padding:12px 0;font-weight:600;cursor:pointer}details p{font-size:15px;margin-bottom:8px}
+dialog{border:0;border-radius:12px;padding:20px;max-width:360px;background:var(--bg);color:var(--ink)}dialog::backdrop{background:#03181ccc}dialog div{display:flex;gap:10px;margin-top:16px}dialog button{flex:1}#ok{background:var(--d3);border-color:var(--d3);color:#fff}
+</style>
+<section id="fluid" aria-label="Remplissage">
+<h2>Remplissage selon Parkland</h2>
+<p class="manuel"><b>Le manuel (OP 4) prévoit autre chose :</b> NaCl 0,9 %, 20 ml/kg durant la première heure, si SCB &gt; 10 chez l’adulte ou &gt; 5 % chez l’enfant.</p>
+<div class="f">
+<label>Poids (kg)<input id="kg" inputmode="decimal" autocomplete="off"></label>
+<label>SCB retenue (%)<input id="scb" inputmode="decimal" autocomplete="off" placeholder="0"></label>
+<small class="w" id="scbn">La valeur du dessin est utilisée. Saisir un chiffre ici pour la corriger.</small>
+<label>Heure de la brûlure<input id="hr" type="time"></label>
+<div><span class="l">Jour</span><div class="seg" id="day"><button data-j="0" aria-pressed="true">Aujourd'hui</button><button data-j="1" aria-pressed="false">Hier</button></div></div>
+<label class="w">Cristalloïdes déjà reçus depuis la brûlure (ml), hors apports de base<input id="rec" inputmode="numeric" autocomplete="off" placeholder="0"></label>
+<div class="w" id="a12" hidden><span class="l">Âge du patient (pour les apports de base)</span><div class="seg" id="u12"><button data-u="1" aria-pressed="false">Moins de 12 ans</button><button data-u="0" aria-pressed="false">12 ans et plus</button></div></div>
+</div>
+<div id="res" aria-live="polite"></div>
+<details><summary>Surface par région</summary><dl id="reg"></dl></details>
+<details><summary>Méthode et limites</summary>
+<p><b>Surface.</b> Chaque région vaut son pourcentage théorique, réparti au prorata de la partie coloriée. Enfant : Lund et Browder. Adulte : règle des 9 ou Lund et Browder, au choix. La paume avec les doigts du patient représente environ 1 %.</p>
+<p><b>Parkland.</b> 4 ml × poids × SCB de Ringer lactate sur 24 h : la moitié avant H8, le reste de H8 à H24, depuis l'heure de la brûlure. Les volumes déjà reçus sont déduits.</p>
+<p><b>Enfant de moins de 12 ans.</b> Apports de base ajoutés : 4 ml/kg/h jusqu'à 10 kg, 2 ml/kg/h de 10 à 20 kg, 1 ml/kg/h au-delà (règle 4-2-1, seuil d'âge du guide MSF).</p>
+<p><b>Limites.</b> La formule donne un point de départ. Le débit s'ajuste chaque heure à la diurèse et à l'état clinique. Elle peut sous-estimer les besoins en cas de brûlure électrique ou d'inhalation de fumées, et surestimer ceux d'un patient insuffisant cardiaque ou rénal, ou obèse. Le schéma ne remplace pas l'examen du patient.</p>
+<p>Sources : Lund et Browder 1944 ; guide clinique MSF ; American Burn Association.</p></details>
+</section></div></main>
+<dialog id="dlg"><p id="dq"></p><div><button id="no">Garder</button><button id="ok">Effacer</button></div></dialog>
+
+<script>{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const W=700,H=1030,OY=15;
+const AGES=['Moins de 1 an','1 à 4 ans','5 à 9 ans','10 à 14 ans','15 ans','Adulte'];
+const WT=[[2,13],[7,28],[13,55],[20,95],[30,150],[35,220]];
+// Lund et Browder, % de surface corporelle ; chaque colonne totalise 100
+const LB={tete:[19,17,13,11,9,7],cou:2,tronc:13,per:1,fesse:2.5,bras:4,avb:3,main:2.5,cuisse:[5.5,6.5,8,8.5,9,9.5],jambe:[5,5,5.5,6,6.5,7],pied:3.5};
+const NM={tete:'Tête',cou:'Cou',tronc:'Tronc',per:'Périnée',fesse:'Fesse',bras:'Bras',avb:'Avant-bras',main:'Main',cuisse:'Cuisse',jambe:'Jambe',pied:'Pied'};
+const HALF={tete:1,cou:1,bras:1,avb:1,main:1,cuisse:1,jambe:1,pied:1};
+// valeur d'une région pour UNE face. Wallace : tête+cou 9, membre sup. 9, tronc 18+18, membre inf. 18, périnée 1
+function val(k,age,v,m){let x=Array.isArray(LB[k])?LB[k][age]:LB[k];
+ if(m=='w'){if(k=='tronc'&&v==0)x=18;if(k=='bras'||k=='avb'||k=='main')x*=9/9.5;if(k=='cuisse'||k=='jambe'||k=='pied')x*=18/20}
+ return HALF[k]?x/2:x}
+const P={hd:[4.2,4.9,5.9,6.7,7.2,7.6],lg:[.34,.39,.44,.47,.475,.48],sw:[128,118,112,114,122,132],ww:[118,100,82,78,80,87],hp:[118,102,90,89,93,98],kn:[44,38,33,32,34,36],cf:[48,42,36,36,39,42],an:[34,28,22,20,20,21],ft:[40,35,31,30,31,32],al:[385,400,420,440,445,450],ua:[37,32,27,26,28,32],fa:[33,28,24,23,25,28],wr:[25,21,17,16,16,18],ha:[31,28,25,24,25,27],nw:[50,41,32,29,31,35],nl:[16,20,26,32,36,38]};
+function curve(p){const q=new Path2D,n=p.length;q.moveTo(...p[0]);for(let i=0;i<n;i++){const a=p[(i+n-1)%n],b=p[i],c=p[(i+1)%n],d=p[(i+2)%n],t=.17;q.bezierCurveTo(b[0]+(c[0]-a[0])*t,b[1]+(c[1]-a[1])*t,c[0]-(d[0]-b[0])*t,c[1]-(d[1]-b[1])*t,...c)}q.closePath();return q}
+// parts : [clé, côté écran, Path2D, clip Path2D|null], priorité croissante
+const cache={};
+function geo(age,v){const id=age+'_'+v;if(cache[id])return cache[id];
+ const g=k=>P[k][age],cx=W/2,hh=1000/g('hd'),hw=hh*(age<2?.41:.38),sy=hh+g('nl'),cy=1000*(1-g('lg')),L=cy-sy,sw=g('sw'),ww=g('ww'),hp=g('hp');
+ const T=(pts)=>pts.map(([x,y])=>[cx+x,y+OY]),parts=[],box=(x,y,w,h)=>{const q=new Path2D;q.rect(x,y,w,h);return q};
+ for(const s of[-1,1]){
+  // jambe
+  const a=g('an'),kn=g('kn'),cf=g('cf'),f=g('ft'),kx=hp*.56,ax=hp*.58,ky=cy+(1000-cy)*.47,ay=1000-Math.max(48,(1000-cy)*.13),hy=cy-L*.2;
+  const o=[[hp*.5,hy-10],[hp*.97,hy],[hp*1.02,cy],[hp*.98,cy+(ky-cy)*.45],[kx+kn,ky],[ax+cf,ky+(ay-ky)*.33],[ax+a*1.25,ky+(ay-ky)*.75],[ax+a,ay],[ax+f*1.15,ay+(1000-ay)*.62],[ax+f*.8,998],[ax-f*.35,1000],[ax-f*.8,ay+(1000-ay)*.6],[ax-a,ay],[ax-a*1.2,ky+(ay-ky)*.75],[ax-cf*.9,ky+(ay-ky)*.33],[kx-kn,ky],[Math.max(5,hp*.1),cy+(ky-cy)*.4],[3,cy+6],[2,hy]];
+  const leg=curve(T(o.map(([x,y])=>[x*s,y])));
+  parts.push(['cuisse',s,leg,box(0,0,W,ky+OY)],['jambe',s,leg,box(0,ky+OY,W,ay-ky)],['pied',s,leg,box(0,ay+OY,W,H)]);
+  // bras (repère local : t le long, w en travers ; w>0 vers l'extérieur)
+  const an=(age<1?27:age<2?22:17)*Math.PI/180,al=g('al'),ua=g('ua'),fa=g('fa'),wr=g('wr'),ha=g('ha'),x0=sw-ua*.85,y0=sy+ua*1.2;
+  const loc=(t,w)=>[cx+s*(x0+Math.sin(an)*t*al+Math.cos(an)*w),OY+y0+Math.cos(an)*t*al-Math.sin(an)*w];
+  const arm=curve([[-.05,0],[-.02,ua*.75],[.09,ua*1.04],[.25,ua],[.41,fa*.95],[.5,fa*1.08],[.65,fa*.85],[.77,wr],[.84,ha],[.92,ha*.95],[.985,ha*.5],[1,0],[.985,-ha*.45],[.92,-ha*.85],[.84,-ha],[.77,-wr],[.65,-fa*.85],[.5,-fa*1.02],[.41,-fa*.92],[.25,-ua*.95],[.09,-ua]].map(p=>loc(...p)));
+  const th=curve([[.785,-wr*.7],[.82,-ha*1.3],[.885,-ha*1.6],[.905,-ha*1.35],[.87,-ha*.9],[.87,-ha*.4]].map(p=>loc(...p)));
+  const strip=(a,b)=>{const q=new Path2D,c=[loc(a,-160),loc(a,160),loc(b,160),loc(b,-160)];q.moveTo(...c[0]);c.slice(1).forEach(p=>q.lineTo(...p));q.closePath();return q};
+  const hand=new Path2D;hand.addPath(arm);hand.addPath(th);
+  parts.push(['bras',s,arm,strip(-.4,.42)],['avb',s,arm,strip(.42,.775)],['main',s,hand,strip(.775,1.2)]);
+ }
+ const nw=g('nw'),r=[[nw,sy-g('nl')*.35],[nw*1.25,sy+2],[sw*.72,sy+14],[sw*.95,sy+32],[sw*.93,sy+L*.2],[sw*.87,sy+L*.33],[ww,sy+L*.6],[hp*.97,sy+L*.8],[hp*.94,sy+L*.87],[hp*.4,cy-L*.045],[9,cy+3]];
+ const tr=curve(T([...r,...r.slice().reverse().map(([x,y])=>[-x,y])]));
+ parts.push(['tronc',0,tr,box(0,sy+OY-2,W,H)]);
+ if(v)for(const s of[-1,1]){const b=cy-L*.24,q=new Path2D;q.ellipse(cx+s*hp*.49,OY+cy-L*.07,hp*.485,L*.125,0,0,7);q.rect(s>0?cx:cx-hp*1.1,OY+b,hp*1.1,L*.15);parts.push(['fesse',s,q,null])}
+ else{const q=new Path2D;q.ellipse(cx,OY+cy-L*.045,Math.max(21,hp*.23),Math.max(25,L*.075),0,0,7);parts.push(['per',0,q,null])}
+ const nk=curve(T([[nw,hh*.8],[nw*.95,sy-6],[nw*1.3,sy+6],[-nw*1.3,sy+6],[-nw*.95,sy-6],[-nw,hh*.8]]));parts.push(['cou',0,nk,null]);
+ const hd=curve(T([[0,0],[hw*.72,hh*.09],[hw,hh*.36],[hw*.9,hh*.65],[hw*.5,hh*.93],[0,hh],[-hw*.5,hh*.93],[-hw*.9,hh*.65],[-hw,hh*.36],[-hw*.72,hh*.09]]));
+ for(const s of[-1,1])hd.addPath((()=>{const q=new Path2D;q.ellipse(cx+s*hw*.98,OY+hh*.52,hh*.045,hh*.09,0,0,7);return q})());
+ parts.push(['tete',0,hd,null]);
+ return cache[id]={parts,cx,hh,hw,sy,cy,L,sw,hp,v}}
+function masks(G){if(G.ids)return G;const c=new OffscreenCanvasX(),x=c.getContext('2d',{willReadFrequently:true}),ids=new Uint8Array(W*H);G.reg=[null];
+ const body=new Uint8Array(W*H);
+ for(const[k,s,p,clip]of G.parts){x.clearRect(0,0,W,H);x.save();if(clip)x.clip(clip);x.fill(p);x.restore();const d=x.getImageData(0,0,W,H).data,n=G.reg.length,only=k=='fesse'||k=='per';
+  G.reg.push({k,s,n:0,c:[0,0,0]});for(let i=0;i<W*H;i++)if(d[i*4+3]>127&&(!only||body[i])){if(k=='fesse'&&(i%W<W/2)!=(s<0))continue;ids[i]=n;body[i]=1}}
+ for(const i of ids)if(i)G.reg[i].n++;
+ G.ids=ids;const e=G.edge=new OffscreenCanvasX(),ex=e.getContext('2d'),im=ex.createImageData(W,H);
+ for(let y=1;y<H-1;y++)for(let X=1;X<W-1;X++){const i=y*W+X,a=ids[i];if(a&&((ids[i+1]&&ids[i+1]!=a)||(ids[i+W]&&ids[i+W]!=a)||(ids[i+1+W]&&ids[i+1+W]!=a)))im.data.set([60,90,95,190],i*4)}
+ ex.putImageData(im,0,0);G.paint=new Uint8Array(W*H);G.layer=new OffscreenCanvasX();G.lx=G.layer.getContext('2d');return G}
+function OffscreenCanvasX(){const c=document.createElement('canvas');c.width=W;c.height=H;return c}
+const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t=='dark':matchMedia('(prefers-color-scheme:dark)').matches};
+function figure(x,G){const dk=isDark();x.lineJoin='round';x.strokeStyle=dk?'#9fc0c3':'#47666b';x.lineWidth=5;
+ const all=f=>{for(const[k,,p,c]of G.parts){if(k=='fesse'||k=='per'||['jambe','pied','avb'].includes(k))continue;f(p)}};
+ all(p=>x.stroke(p));x.fillStyle=dk?'#d9d6d0':'#f6f1ea';all(p=>x.fill(p));
+ x.strokeStyle='#8d9a9a';x.fillStyle='#8d9a9a';x.lineWidth=2.5;x.lineCap='round';const{cx,hh,hw,sy,cy,L}=G,ln=(a,b,c,d,e,f)=>{x.beginPath();x.moveTo(cx+a,OY+b);x.quadraticCurveTo(cx+c,OY+d,cx+e,OY+f);x.stroke()};
+ if(!G.v){for(const s of[-1,1]){x.beginPath();x.arc(cx+s*hw*.36,OY+hh*.5,hh*.022,0,7);x.fill();ln(s*hw*.12,sy+L*.06,s*G.sw*.35,sy+L*.02,s*G.sw*.62,sy+L*.09)}ln(-hw*.2,hh*.77,0,hh*.82,hw*.2,hh*.77);ln(-hw*.07,hh*.63,0,hh*.66,hw*.07,hh*.63);x.beginPath();x.arc(cx,OY+sy+L*.68,3.5,0,7);x.fill()}
+ else{ln(0,sy+L*.1,0,sy+L*.4,0,sy+L*.7);for(const s of[-1,1])ln(s*G.sw*.3,sy+L*.15,s*G.sw*.62,sy+L*.28,s*G.sw*.32,sy+L*.36)}}
+
+let age=null,meth='w',Gs=[],deg=1,zone=0,view=0,both=false,zoom=1,px=0,py=0,hist=[],day=0,u12=null,mouse=null;
+const cv=$('#cv'),cx2=cv.getContext('2d');let cw=0,ch=0,raf=0;
+const fit=()=>Math.min(both?(cw-110)/(2*W-60):cw/W/.96,ch/H);
+const tf=()=>{const k=fit()*zoom,w=(both?2*W-60:W);return{k,x:cw/2+px-w*k/2,y:ch/2+py-H*k/2}};
+const off=v=>both?v*(W-60):0;
+function col(d,i){const X=i%W,y=(i/W)|0;return d==1?[242,140,40,205]:((X+y)%16<6?[95,8,36,235]:[170,24,66,225])}
+function rest(G,x0,y0,x1,y1){x0=Math.max(0,x0|0);y0=Math.max(0,y0|0);x1=Math.min(W,Math.ceil(x1));y1=Math.min(H,Math.ceil(y1));if(x1<=x0||y1<=y0)return;const w=x1-x0,im=G.lx.createImageData(w,y1-y0);for(let y=y0;y<y1;y++)for(let X=x0;X<x1;X++){const i=y*W+X,d=G.paint[i];if(d)im.data.set(col(d,i),((y-y0)*w+X-x0)*4)}G.lx.putImageData(im,x0,y0)}
+function set(G,i,d){const r=G.ids[i],o=G.paint[i];if(!r||o==d)return;G.reg[r].c[o]--;G.reg[r].c[d]++;G.paint[i]=d}
+function draw(){raf=0;if(age==null||!cw)return;const dp=cv.width/cw,t=tf(),x=cx2;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width,cv.height);
+ for(const v of both?[0,1]:[view]){const G=Gs[v];x.setTransform(dp*t.k,0,0,dp*t.k,dp*(t.x+off(v)*t.k),dp*t.y);figure(x,G);x.drawImage(G.layer,0,0);x.drawImage(G.edge,0,0);
+  x.fillStyle=isDark()?'#cfe0e1':'#36545a';x.font='600 25px system-ui,sans-serif';x.textAlign='center';const ly=G.sy+OY-18,dx=G.sw+60;x.fillText(v?'Gauche':'Droite',W/2-dx,ly);x.fillText(v?'Droite':'Gauche',W/2+dx,ly);if(both)x.fillText(v?'Dos':'Face',W/2-G.hw-70,40)}
+ if(mouse&&!zone){x.setTransform(dp,0,0,dp,0,0);x.beginPath();x.arc(mouse[0],mouse[1],+$('#br').value,0,7);x.strokeStyle='#0f7c88';x.lineWidth=1.5;x.stroke()}}
+const req=()=>{raf||=requestAnimationFrame(draw)};
+function pos(e){const b=cv.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]}
+function unit(p,lock){const t=tf(),X=(p[0]-t.x)/t.k,y=(p[1]-t.y)/t.k;const v=lock??(both?(X>W-30?1:0):view);return[X-off(v),y,v]}
+function dab(G,a,b,r){const dx=b[0]-a[0],dy=b[1]-a[1],l2=dx*dx+dy*dy,x0=Math.max(0,Math.floor(Math.min(a[0],b[0])-r)),x1=Math.min(W,Math.ceil(Math.max(a[0],b[0])+r)),y0=Math.max(0,Math.floor(Math.min(a[1],b[1])-r)),y1=Math.min(H,Math.ceil(Math.max(a[1],b[1])+r));
+ for(let y=y0;y<y1;y++)for(let X=x0;X<x1;X++){const u=l2?Math.max(0,Math.min(1,((X-a[0])*dx+(y-a[1])*dy)/l2)):0,ex=X-a[0]-u*dx,ey=y-a[1]-u*dy;if(ex*ex+ey*ey<=r*r)set(G,y*W+X,deg)}rest(G,x0,y0,x1,y1)}
+const snap=v=>({v,p:Gs[v].paint.slice()});
+function back(s){const G=Gs[s.v];G.paint.set(s.p);for(const r of G.reg)if(r)r.c=[0,0,0];for(let i=0;i<W*H;i++)if(G.ids[i])G.reg[G.ids[i]].c[s.p[i]]++;rest(G,0,0,W,H)}
+const ptr=new Map();let stroke=null,pin=null;
+cv.addEventListener('pointerdown',e=>{if(e.button>0)return;e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch{}ptr.set(e.pointerId,pos(e));
+ if(ptr.size==2){if(stroke){back(stroke.s);stroke=null}pin=pinch();upd();return}if(ptr.size>2)return;
+ const u=unit(pos(e)),v=u[2],G=Gs[v];stroke={id:e.pointerId,v,s:snap(v),l:u};
+ if(zone){const r=G.ids[(u[1]|0)*W+(u[0]|0)];if(u[0]>=0&&u[0]<W&&u[1]>=0&&u[1]<H&&r){for(let i=0;i<W*H;i++)if(G.ids[i]==r)set(G,i,deg);rest(G,0,0,W,H)}}else dab(G,u,u,+$('#br').value/tf().k);upd()});
+const pinch=()=>{const[a,b]=[...ptr.values()];return{d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,x:(a[0]+b[0])/2,y:(a[1]+b[1])/2}};
+function zoomAt(z,x,y){z=Math.max(1,Math.min(6,z));const f=z/zoom;px=(x-cw/2)-(x-cw/2-px)*f;py=(y-ch/2)-(y-ch/2-py)*f;zoom=z;clamp()}
+function clamp(){const k=fit()*zoom,mx=Math.max(0,((both?2*W:W)*k-cw)/2+40),my=Math.max(0,(H*k-ch)/2+40);if(zoom<=1)px=py=0;else{px=Math.max(-mx,Math.min(mx,px));py=Math.max(-my,Math.min(my,py))}req()}
+cv.addEventListener('pointermove',e=>{const p=pos(e);mouse=e.pointerType=='mouse'?p:null;if(!ptr.has(e.pointerId)){req();return}
+ if(pin&&ptr.size>=2){ptr.set(e.pointerId,p);const n=pinch();px+=n.x-pin.x;py+=n.y-pin.y;zoomAt(zoom*n.d/pin.d,n.x,n.y);pin=n;return}
+ ptr.set(e.pointerId,p);if(stroke&&stroke.id==e.pointerId&&!zone){const ev=e.getCoalescedEvents?.()||[];for(const q of ev.length?ev:[e]){const u=unit(pos(q),stroke.v);dab(Gs[stroke.v],stroke.l,u,+$('#br').value/tf().k);stroke.l=u}upd()}});
+function up(e){ptr.delete(e.pointerId);if(stroke&&stroke.id==e.pointerId){const a=stroke.s.p,b=Gs[stroke.v].paint;if(a.some((x,i)=>x!=b[i])){hist.push(stroke.s);if(hist.length>25)hist.shift()}stroke=null;upd()}if(ptr.size<2)pin=null}
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('pointerleave',()=>{mouse=null;req()});
+cv.addEventListener('wheel',e=>{e.preventDefault();const p=pos(e);zoomAt(zoom*Math.exp(-e.deltaY*.0016),...p)},{passive:false});cv.addEventListener('contextmenu',e=>e.preventDefault());
+$('#zi').onclick=()=>zoomAt(zoom*1.5,cw/2,ch/2);$('#zo').onclick=()=>zoomAt(zoom/1.5,cw/2,ch/2);$('#zr').onclick=()=>zoomAt(1,0,0);
+
+const fr=(n,d=0)=>n.toLocaleString('fr-FR',{minimumFractionDigits:0,maximumFractionDigits:d});
+const r1=n=>Math.round(n*10+1e-7)/10;
+function burns(){let a=0,b=0;const L=[];Gs.forEach((G,v)=>G.reg.forEach(r=>{if(!r)return;const x=val(r.k,age,v,meth)/r.n,p=r.c[1]*x,q=r.c[2]*x;a+=p;b+=q;if(p+q>0)L.push({n:NM[r.k]+(r.s?(r.s<0)==(v==0)?' droit'+('fesse main cuisse jambe'.includes(r.k)&&r.k!='avb'?'e':''):' gauche':'')+({tronc:1,tete:1,cou:1,...HALF}[r.k]?v?', dos':', face':''),p,q})}));
+ return{p2:a,p3:b,t:r1(a+b),L}}
+// Calcul pur : T en heures depuis la brûlure (null = inconnu), recu en ml
+function calc(kg,scb,T,recu){const V=4*kg*scb,h=V/2,o={V,h,r1:h/8,r2:h/16,recu,T};
+ if(T==null||T<8){const t=T??0;o.ph=1;o.left=8-t;o.rem=Math.max(0,h-recu);o.rate=o.rem/o.left;o.rem2=Math.max(0,V-Math.max(h,recu));o.rate2=o.rem2/16;o.ref=o.r1;o.over=recu>=h&&h>0}
+ else if(T<24){o.ph=2;o.left=24-T;o.rem=Math.max(0,V-recu);o.rate=o.rem/o.left;o.ref=o.r2;o.over=recu>=V}else o.ph=3;return o}
+const base=kg=>4*Math.min(kg,10)+2*Math.max(0,Math.min(kg,20)-10)+Math.max(0,kg-20);
+const num=s=>{s=s.trim().replace(/[\s ]/g,'').replace(',','.');return s==''?null:/^\d+(\.\d+)?$/.test(s)?+s:NaN};
+const hm=d=>d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}),dur=h=>{const m=Math.floor(h*60+1e-6);return(m/60|0)+' h '+String(m%60).padStart(2,'0')};
+const al=(t,b)=>`<p class="al${b?' b':''}">${t}</p>`,row=(a,b)=>`<div><dt>${a}</dt><dd>${b}</dd></div>`;
+function fluids(B){const kg=num($('#kg').value),man=num($('#scb').value),rec=num($('#rec').value),hr=$('#hr').value,now=new Date,R=$('#res'),A=[];
+ $('#scb').placeholder=fr(B.t,1);$('#scbn').textContent=man==null?'La valeur du dessin est utilisée. Saisir un chiffre ici pour la corriger.':`Valeur saisie à la main, le dessin (${fr(B.t,1)} %) est ignoré. Vider la case pour y revenir.`;
+ const scb=man??B.t;let bad='';
+ if(Number.isNaN(kg)||kg!=null&&(kg<1||kg>350))bad='Poids non valable : saisir un nombre entre 1 et 350 kg.';
+ else if(Number.isNaN(scb)||scb>100)bad='SCB non valable : saisir un nombre entre 0 et 100.';
+ else if(Number.isNaN(rec)||rec>60000)bad='Volume déjà reçu non valable : saisir un nombre en ml.';
+ let T=null,t0=null;if(hr){const[a,b]=hr.split(':');t0=new Date(now);t0.setDate(t0.getDate()-day);t0.setHours(a,b,0,0);T=(now-t0)/36e5;if(T<0)bad||="L'heure de la brûlure est dans le futur : choisir « Hier » ou corriger l'heure."}
+ if(bad){R.innerHTML=al(bad,1);return}
+ if(!scb||kg==null){const m=[];if(!scb)m.push('colorier la surface brûlée');if(kg==null)m.push('saisir le poids');R.innerHTML=al('Pour lancer le calcul : '+m.join(' et ')+'.');return}
+ const c=calc(kg,scb,T,rec??0),w=WT[age],kid=age<5,under=age<3||(age==3&&u12===1),bs=under?base(kg):0;
+ if(kg<w[0]||kg>w[1])A.push(al(`Poids inhabituel pour cet âge (${AGES[age].toLowerCase()}) : vérifier ${fr(kg,1)} kg.`,1));
+ if(age==3&&u12==null)A.push(al('Préciser moins ou plus de 12 ans ci-dessus : les apports de base ne sont pas encore comptés.',1));
+ if(scb<(kid?10:20))A.push(al(`SCB sous le seuil habituel de remplissage intraveineux formel (${kid?'10 à 15 % chez l’enfant':'20 % chez l’adulte'}). Indication à discuter.`));
+ if(T==null)A.push(al("Heure de la brûlure absente : calcul fait comme si la brûlure venait d'arriver."));
+ else if(rec==null&&T>.5&&T<24)A.push(al('Volume déjà reçu non renseigné : compté comme 0 ml.'));
+ let h='';const at=n=>t0?' ('+hm(new Date(+t0+n*36e5))+')':'';
+ if(c.ph==3)h=al(`Brûlure datant de ${dur(T)} : la formule de Parkland ne couvre que les 24 premières heures.`,1);
+ else{const end=c.ph==1?'H8':'H24',hi=!c.over&&c.left>=1&&c.rate>2*c.ref;
+  if(c.over)h=`<div class="now"><p>Volume prévu jusqu'à ${end} déjà atteint</p><b>À réévaluer</b><p>${fr(c.recu)} ml reçus pour ${fr(c.ph==1?c.h:c.V)} ml prévus. Le débit se décide sur la diurèse et la clinique.</p></div>`;
+  else if(c.left<1)h=`<div class="now"><p>Moins d'une heure avant ${end}${at(c.ph==1?8:24)}</p><b>${fr(c.rem)} ml</b><p>en retard sur le volume prévu. Aucun débit proposé : rattrapage à décider par le médecin.</p></div>`;
+  else{h=`<div class="now"><p>Ringer lactate, ${T==null?'de H0':'maintenant ('+hm(now)+')'} jusqu'à ${end}${at(c.ph==1?8:24)}</p><b>${fr(c.rate)} ml/h</b><p>${fr(c.rem)} ml restants à passer en ${dur(c.left)}</p>${bs?`<p>+ apports de base ${fr(bs)} ml/h, soit ${fr(c.rate+bs)} ml/h au total</p>`:''}</div>`;
+   if(hi)A.unshift(al(`Débit de rattrapage élevé : plus du double du débit sans retard (${fr(c.ref)} ml/h). Ne pas l'appliquer sans avis médical.`,1))}
+  h+=A.join('')+'<dl>'+(c.ph==1?row('Ensuite, de H8'+at(8)+' à H24',c.over&&c.rem2<c.h?'À réévaluer':fr(c.rate2)+' ml/h'):'')+row('Total Parkland sur 24 h',fr(c.V)+' ml')+row('Avant H8, puis de H8 à H24',fr(c.h)+' ml + '+fr(c.h)+' ml')+(T!=null?row('Temps depuis la brûlure',dur(T)):'')+(bs?row('Apports de base, avec glucose selon protocole',fr(bs)+' ml/h'):'');
+  const u=age==0?[1,2]:under?[1,1.5]:age==3&&u12==null?null:[.5,1];if(u)h+=row('Diurèse visée',fr(u[0]*kg)+' à '+fr(u[1]*kg)+' ml/h');
+  h+=row('Calcul',`4 × ${fr(kg,1)} kg × ${fr(scb,1)} %`)+'</dl>';
+  if(!kid)h+=`<p class="mut">Repère : l'American Burn Association conseille désormais de démarrer à 2 ml/kg/%, soit ${fr(c.V/2)} ml sur 24 h, pour limiter la surcharge.</p>`;
+  A.length=0}
+ R.innerHTML=h+'<p class="mut">Point de départ à ajuster chaque heure à la diurèse et à la clinique.</p>'}
+function upd(){req();if(age==null)return;const B=burns(),a=r1(B.p2),t=B.t;$('#tot').textContent=fr(t,1)+' %';$('#t2').textContent='2e degré '+fr(a,1)+' %';$('#t3').textContent='3e degré '+fr(r1(B.p3),1)+' %';
+ const any=B.L.length>0;$('#undo').disabled=!hist.length;$('#clr').disabled=!any;
+ $('#reg').innerHTML=any?B.L.map(r=>row(r.n,`${r.p?`<span class="k">${fr(r.p,1)} %</span> `:''}${r.q?`<span class="k t">${fr(r.q,1)} %</span>`:''}`)).join(''):'<p class="mut">Rien de colorié pour le moment.</p>';fluids(B)}
+const press=(sel,f)=>$$(sel).forEach(b=>b.onclick=()=>{$$(sel).forEach(o=>o.setAttribute('aria-pressed',o==b));f(b.dataset);upd()});
+const mark=(sel,i)=>$$(sel).forEach((o,j)=>o.setAttribute('aria-pressed',i==j));
+press('#deg button',d=>deg=+d.d);press('#mode button',d=>zone=+d.z);press('#side button',d=>{view=+d.v;clamp()});press('#meth button',d=>meth=d.m);press('#day button',d=>day=+d.j);press('#u12 button',d=>u12=+d.u);press('#tabs button',d=>$('#work').dataset.tab=d.t);
+for(const i of['#kg','#scb','#rec','#hr'])$(i).addEventListener('input',upd);
+$('#br').oninput=req;
+$('#undo').onclick=()=>{const s=hist.pop();if(s){if(s.all)s.all.forEach(back);else{back(s);if(!both&&view!=s.v){view=s.v;mark('#side button',view)}}upd()}};
+let todo=null;const ask=(q,t,f)=>{$('#dq').textContent=q;$('#ok').textContent=t;todo=f;$('#dlg').showModal()};$('#no').onclick=()=>$('#dlg').close();$('#ok').onclick=()=>{$('#dlg').close();todo?.()};
+$('#clr').onclick=()=>{const s={all:[snap(0),snap(1)]};for(const G of Gs)wipe(G);hist.push(s);upd()};
+function wipe(G){G.paint.fill(0);for(const r of G.reg)if(r)r.c=[r.n,0,0];G.lx.clearRect(0,0,W,H)}
+function open(a){age=a;Gs=[masks(geo(a,0)),masks(geo(a,1))];Gs.forEach(wipe);hist=[];meth=a==5?'w':'l';mark('#meth button',0);$('#meth').hidden=a!=5;$('#a12').hidden=a!=3;u12=null;mark('#u12 button',-1);for(const i of['#kg','#scb','#rec','#hr'])$(i).value='';day=0;mark('#day button',0);deg=1;mark('#deg button',0);zone=0;mark('#mode button',0);view=0;mark('#side button',0);zoom=1;px=py=0;$('#work').dataset.tab='draw';mark('#tabs button',0);$$('details').forEach(d=>d.open=false);
+ $('#start').hidden=true;$('#work').hidden=false;$('#new').hidden=false;$('#who').textContent=(a==5?'Adulte':'Enfant, '+AGES[a].toLowerCase());size();upd()}
+$('#new').onclick=()=>ask('Commencer un nouveau patient ? Le dessin et les valeurs seront effacés.','Effacer',()=>{Gs.forEach(wipe);age=null;hist=[];for(const i of['#kg','#scb','#rec','#hr'])$(i).value='';$('#res').innerHTML='';$('#work').hidden=true;$('#start').hidden=false;$('#new').hidden=true;$('#kids').hidden=true;$('#child').setAttribute('aria-expanded',false);$('#who').textContent='Surface brûlée et remplissage';thumbs()});
+function size(){const b=$('#stage').getBoundingClientRect();if(!b.width)return;cw=b.width;ch=b.height;const d=Math.min(devicePixelRatio||1,2.5);cv.width=cw*d;cv.height=ch*d;both=cw>=560&&cw/ch>1.05;$('#side').hidden=both;clamp()}
+const ro=new ResizeObserver(size);ro.observe($('#stage'));
+function thumb(b,a,h){let c=b.querySelector('canvas');if(!c){c=document.createElement('canvas');b.prepend(c)}const k=h/H;c.width=W*k*2*.9;c.height=h*2;c.style.height=h+'px';const x=c.getContext('2d');x.setTransform(2*k,0,0,2*k,-W*k*.1,0);figure(x,geo(a,0))}
+$('#ages').innerHTML=AGES.slice(0,5).map((n,i)=>`<button class="fig" data-a="${i}">${n}</button>`).join('');
+function thumbs(){thumb($('#adult'),5,230);thumb($('#child'),1,160);$$('#ages button').forEach((b,i)=>thumb(b,i,[100,120,140,160,175][i]))}
+$('#adult').onclick=()=>open(5);$('#child').onclick=()=>{$('#kids').hidden=false;$('#child').setAttribute('aria-expanded',true);$('#kids').scrollIntoView({block:'nearest'})};$$('#ages button').forEach(b=>b.onclick=()=>open(+b.dataset.a));
+const theme=()=>{thumbs();req()};matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);const mo=new MutationObserver(theme);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+setInterval(()=>{if(age!=null&&!stroke)upd()},30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&age!=null)upd()});
+thumbs();
+window.__t={calc,base,val,AGES,LB,geo,masks,get G(){return Gs},burns};
+}</script><style>/* Habillage commun aux outils : couleurs et police de l'appli OP PIT */
+@font-face{font-family:"Atkinson";src:url(atkinson-hyperlegible-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Atkinson";src:url(atkinson-hyperlegible-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
+html:root{--bg:#272138;--raised:#342D47;--raised2:#3D3553;--line:#4A4260;--ink:#E8E2EE;--muted:#ABA2BC;--accent:#E6B469;--on-accent:#2A2118;--link:#F0C98A;
+--soft:var(--muted);--mut:var(--muted);--mute:var(--muted);--band:var(--raised);--bink:var(--ink);--panel:var(--raised);--pan:var(--raised);--field:var(--bg);--pet:#4B3F6B;--act:var(--accent);--actink:var(--on-accent);--on:var(--accent);--onink:var(--on-accent);--curve:var(--accent);--fill:color-mix(in srgb,var(--accent) 28%,transparent)}
+html:root[data-theme=light]{--bg:#ECE8F0;--raised:#F8F6FA;--raised2:#E2DCE9;--line:#C7BFD2;--ink:#2A2438;--muted:#62596F;--accent:#7A4E0E;--on-accent:#FFF9F0;--link:#7A4E0E}
+html body{font-family:"Atkinson",system-ui,sans-serif}
+html body :focus-visible{outline-color:var(--accent)}
+.manuel{border-left:4px solid var(--accent);background:var(--raised);padding:8px 10px;border-radius:0 6px 6px 0;font-size:15px;line-height:1.35;margin:8px 0}
+header h1{display:none}header p{color:#fff!important;font-size:16px!important;font-weight:700}#fluid>.manuel{margin-block:10px}</style>
+<script>/* Liaison avec l'appli : thème, taille du texte, situation à ouvrir */
+addEventListener('message',e=>{if(e.source!==parent)return;const d=e.data||{},r=document.documentElement;
+if(d.theme)r.dataset.theme=d.theme;
+if(d.sit)document.querySelector('#chips [data-s="'+d.sit+'"]')?.click()});
+parent.postMessage({outil:'pret'},'*');
+</script>
+</body></html>

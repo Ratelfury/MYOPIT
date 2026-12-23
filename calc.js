@@ -5,11 +5,13 @@
 const OUTILS = [
   {id: 'doses', titre: 'Doses enfant', sous: 'Doses selon le poids. Version non validée.', groupe: 'Enfant', mots: 'dose dosage medicament enfant pediatrique poids kg'},
   {id: 'abaque', titre: 'Abaque pédiatrique', sous: 'FC, PA, FR, taille et poids selon l’âge', groupe: 'Enfant', mots: 'constantes normes enfant pediatrique frequence cardiaque respiratoire tension poids taille age'},
-  {id: 'apgar', titre: 'Score d’Apgar', sous: 'Cotation, chrono et évolution', groupe: 'Nouveau-né', mots: 'nouveau-ne naissance accouchement chrono'},
+  {id: 'malinas', titre: 'Score de Malinas', sous: 'Imminence d’un accouchement', groupe: 'Accouchement et nouveau-né', mots: 'accouchement imminent parturiente grossesse contractions parite eaux'},
+  {id: 'apgar', titre: 'Score d’Apgar', sous: 'Cotation, chrono et évolution', groupe: 'Accouchement et nouveau-né', mots: 'nouveau-ne naissance accouchement chrono'},
   {id: 'brulures', titre: 'Brûlures', sous: 'Surface brûlée et remplissage', groupe: 'Brûlures', mots: 'brule scb surface wallace lund browder parkland remplissage'},
 ];
 /* Liens affichés dans les OP : [page, partie, outil, situation, libellé] */
 const LIENS_OP = [
+  ['op-1', 'evaluation-de-l-imminence-d-un-accouchem', 'malinas', '', 'Calculer le score de Malinas'],
   ['op-1', 'prise-en-charge-du-nouveau-ne', 'apgar', '', 'Calculer le score d’Apgar'],
   ['op-1', 'prise-en-charge-du-nouveau-ne', 'doses', 'nn', 'Doses nouveau-né'],
   ['op-2', 'prise-en-charge-d-une-douleur-d-origine--2', 'doses', 'dou', 'Doses enfant : douleur'],
@@ -29,6 +31,9 @@ const LIENS_OP = [
 ];
 const cadres = {};
 let naissance = null;
+/* Poids et âge communs à Doses enfant et à l'abaque : {kg, m (âge en mois), u ('M' ou 'A')}. En mémoire seulement. */
+const PARTAGE = ['doses', 'abaque'];
+let patient = {};
 const outilParId = id => OUTILS.find(o => o.id === id);
 
 function ligneOutil(o, cur, titre, sit) {
@@ -49,13 +54,13 @@ function viewCalc() {
   let h = '';
   for (const g of new Set(OUTILS.map(o => o.groupe))) h += `<div class="grouph">${esc(g)}</div><div class="list">${OUTILS.filter(o => o.groupe === g).map(o => ligneOutil(o)).join('')}</div>`;
   if (Object.keys(cadres).length) h += '<button class="effacer" id="effacer">Nouveau patient : tout effacer</button>';
-  h += '<p class="small muted">Aides au calcul, à vérifier avant toute administration. En cas d’écart, le manuel et le médecin référent priment. Rien n’est enregistré : fermer l’application efface les saisies.</p>';
+  h += '<p class="small muted">Le poids et l’âge passent automatiquement de Doses enfant à l’abaque, et inversement. Aides au calcul, à vérifier avant toute administration. En cas d’écart, le manuel et le médecin référent priment. Rien n’est enregistré : fermer l’application efface les saisies.</p>';
   main.innerHTML = h;
   const b = document.getElementById('effacer');
   if (b) b.onclick = () => {
     if (!confirm('Effacer les saisies de tous les outils, y compris le chrono d’Apgar ?')) return;
     for (const id in cadres) { cadres[id].remove(); delete cadres[id]; }
-    naissance = null; afficherChrono(); viewCalc(); toast('Saisies effacées');
+    naissance = null; patient = {}; afficherChrono(); viewCalc(); toast('Saisies effacées');
   };
 }
 function viewOutil(id, sit) {
@@ -97,7 +102,15 @@ function reglerOutils() {
 addEventListener('message', e => {
   const d = e.data || {}, id = Object.keys(cadres).find(k => cadres[k].contentWindow === e.source);
   if (!id) return;
-  if (d.outil === 'pret') { cadres[id].pret = true; reglerOutils(); }
+  if (d.outil === 'pret') {
+    cadres[id].pret = true; reglerOutils();
+    if (PARTAGE.includes(id) && (patient.kg != null || patient.m != null)) e.source.postMessage({patient}, '*');
+  }
+  if (d.patient && PARTAGE.includes(id)) {
+    Object.assign(patient, d.patient);
+    const autre = cadres[PARTAGE.find(x => x !== id)];
+    if (autre && autre.pret) autre.contentWindow.postMessage({patient: d.patient}, '*');
+  }
   if (d.outil === 'apgar' && id === 'apgar') { naissance = d.naissance; afficherChrono(); }
 });
 function afficherChrono() {

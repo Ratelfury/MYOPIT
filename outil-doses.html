@@ -51,6 +51,7 @@ h1,h2,h3,p{margin:0}[hidden]{display:none!important}
       <div class="f"><label for="age">Âge</label><div class="box"><input id="age" inputmode="numeric" autocomplete="off"><button id="uY" type="button" aria-pressed="true">ans</button><button id="uM" type="button" aria-pressed="false">mois</button></div></div>
     </div>
     <p id="msg" role="status"></p>
+    <p class="manuel" id="rep" role="status" hidden></p>
   </div>
 </div></header>
 <div id="bar"><div class="w"><b id="bK">Poids ?</b><span id="bA"></span></div></div>
@@ -186,7 +187,7 @@ function patient(){
     if(kg!=null&&m!=null&&!e){const[lo,hi]=m<1?[.5,6]:m<12?[2,14]:m<EST.maxM?[EST.kg(m)*.6,EST.kg(m)*2]:[18,100];
       if(kg<lo||kg>hi)t='Poids inhabituel pour cet âge : vérifiez la saisie.'}
     if(!e&&!t&&kg==null)t='Encodez le poids. L\'âge sert aux limites d\'âge et aux doses fixes.';
-    else if(!e&&!t&&m==null)t='Ajoute l\'âge pour les doses qui en dépendent.';
+    else if(!e&&!t&&m==null)t='Ajoutez l\'âge pour les doses qui en dépendent.';
   }else if(m!=null){
     if(m>=EST.minM&&m<EST.maxM){kg=Math.round(EST.kg(m)*10)/10;t='Poids estimé : ('+f(Math.round(m/12*100)/100)+' + 4) × 2 = '+f(kg)+' kg'}
     else e='La formule ne vaut que de 1 à 10 ans : il faut le poids réel.'
@@ -204,10 +205,19 @@ function draw(){
   $('out').innerHTML=SITS.filter(s=>sit=='*'||s[0]==sit).map(s=>`<section><h2>${s[1]}</h2>${R.filter(d=>d.s==s[0]).map(d=>{const o=calc(d,p.kg,p.m);
     return`<div class="d"><div><h3>${d.n}</h3><p class="r">${d.r}</p></div><div class="v ${o.k}">${o.v}${o.sub?`<small>${o.sub}</small>`:''}</div><div class="n"><p class="c">${o.rule}. ${OPN[d.op]||d.op}</p>${o.cap?`<p class="${o.capd?'cap':'c'}">${o.cap}</p>`:''}${(d.nt||[]).map(x=>`<p>${x}</p>`).join('')}${[...o.al,...(d.w||[])].map(x=>`<p class="a">${x}</p>`).join('')}</div></div>`}).join('')}</section>`).join('')}
 
-$('mK').onclick=()=>{mode='K';draw()};$('mE').onclick=()=>{mode='E';draw()};
-$('uY').onclick=()=>{unit='Y';draw()};$('uM').onclick=()=>{unit='M';draw()};
-$('kg').oninput=$('age').oninput=draw;
-$('reset').onclick=()=>{$('kg').value=$('age').value='';mode='K';unit='Y';draw();$('kg').focus()};
+const venu={},dire=t=>{const l=Object.keys(venu);$('rep').hidden=!l.length&&!t;$('rep').textContent=(l.length?'Repris de l’abaque : '+l.join(' et ')+'. Vérifiez qu’il s’agit du même patient.':'')+t};
+const envoyer=(...q)=>{const p=patient(),o={};if(q.includes('kg'))o.kg=mode=='K'&&!p.e?p.kg:null;if(q.includes('m')){o.m=p.m!=null&&!(mode=='K'&&p.e)?p.m:null;o.u=unit=='Y'?'A':'M'}
+  if(q.includes('kg'))delete venu.poids;if(q.includes('m'))delete venu['âge'];dire('');draw();parent.postMessage({outil:'doses',patient:o},'*')};
+$('mK').onclick=()=>{mode='K';envoyer('kg')};$('mE').onclick=()=>{mode='E';envoyer('kg')};
+$('uY').onclick=()=>{unit='Y';envoyer('m')};$('uM').onclick=()=>{unit='M';envoyer('m')};
+$('kg').oninput=()=>envoyer('kg');$('age').oninput=()=>envoyer('m');
+window.recevoirPatient=p=>{let t='';if('kg' in p)delete venu.poids;if('m' in p)delete venu['âge'];
+  if('kg' in p){if(p.kg!=null){mode='K';$('kg').value=f(p.kg);venu.poids=1}else if(mode=='K')$('kg').value=''}
+  if('m' in p){if(p.m==null)$('age').value='';
+    else if(p.m>=216){$('age').value='';t=' Âge non repris : 17 ans maximum ici.'}
+    else{unit=p.m<12||(p.u=='M'&&p.m<36)?'M':'Y';$('age').value=unit=='M'?p.m:Math.floor(p.m/12);venu['âge']=1}}
+  dire(t);draw()};
+$('reset').onclick=()=>{$('kg').value=$('age').value='';mode='K';unit='Y';envoyer('kg','m');$('kg').focus()};
 $('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;sit=b.dataset.s;draw();$('chips').querySelector(`[data-s="${sit}"]`).focus()};
 window.PIT={calc,R,EST};
 draw();
@@ -225,7 +235,7 @@ html body :focus-visible{outline-color:var(--accent)}
 #top h1{display:none}#top .hd{justify-content:flex-end}</style>
 <script>/* Liaison avec l'appli : thème, taille du texte, situation à ouvrir */
 addEventListener('message',e=>{if(e.source!==parent)return;const d=e.data||{},r=document.documentElement;
-if(d.theme)r.dataset.theme=d.theme;if(d.fs)r.style.zoom=d.fs/17;
+if(d.theme)r.dataset.theme=d.theme;if(d.patient)window.recevoirPatient?.(d.patient);if(d.fs)r.style.zoom=d.fs/17;
 if(d.sit)document.querySelector('#chips [data-s="'+d.sit+'"]')?.click()});
 parent.postMessage({outil:'pret'},'*');
 </script>

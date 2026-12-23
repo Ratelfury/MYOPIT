@@ -28,6 +28,7 @@ h1{font-size:clamp(32px,5vw,44px);line-height:1.05}
 <div class="ctl"><div class="in">
 <div class="seg" role="group" aria-label="Sexe"><button id="sF">Fille</button><button id="sG">Garçon</button></div>
 <output id="age" for="r"></output>
+<label class="pds">Poids <input id="kg" inputmode="decimal" autocomplete="off" placeholder="–"> kg</label>
 <div class="seg" role="group" aria-label="Unité d'âge"><button id="uM">Mois</button><button id="uA">Années</button></div>
 <div class="sl"><button id="dn" aria-label="Diminuer l'âge">−</button><input type="range" id="r" aria-label="Âge"><button id="up" aria-label="Augmenter l'âge">+</button></div>
 </div></div>
@@ -45,7 +46,7 @@ svg text{font-size:13px;fill:var(--soft)}
 #cp{justify-self:start;min-height:44px;border:2px solid var(--ink);background:none;border-radius:10px;padding:0 18px;font-weight:700}
 a{color:var(--curve)}
 </style>
-<main class="in"><div id="rows"></div>
+<main class="in"><p class="manuel" id="av" role="status"></p><div id="rows"></div>
 <div class="foot"><button id="cp">Copier les valeurs</button>
 <p><strong>Lecture.</strong> Fréquences : limites inférieure et supérieure. PA systolique : 50ᵉ percentile (p50) ; minimum : 5ᵉ percentile (p5), pour un enfant de taille médiane. Taille, poids et périmètre crânien : p50, avec p3 et p97. Sur les courbes, les premières années sont élargies ; un clic y choisit l'âge.</p>
 <p><strong>Limites.</strong> La table ERC ne distingue pas les sexes et commence à 1 mois : aucune constante vitale n'est donc affichée avant cet âge. Entre deux âges publiés, les valeurs sont interpolées. Les prématurés ne sont pas couverts. Aide-mémoire : ne remplace ni le jugement clinique, ni la pesée réelle pour un calcul de dose.</p>
@@ -71,13 +72,22 @@ const P=[{n:'Fréquence cardiaque',u:'/min',d:'limites inf. et sup.',...lim('fci
 {n:'Taille',u:'cm',d:'p50',...gr('taille'),y:[40,200]},
 {n:'Poids',u:'kg',d:'p50, ne pas utiliser pour une dose',...gr('poids'),y:[0,100]},
 {n:'Périmètre crânien',u:'cm',d:'p50',...gr('pc'),y:[30,62]}];
-let st={m:60,u:'A',s:'F'};
+let st={m:60,u:'A',s:'F',kg:null,su:false,est:false}; // su : âge encodé par l'utilisateur ; est : âge déduit du poids
+let repris='',mauvais=false;
+const envoyer=p=>parent.postMessage({outil:'abaque',patient:p},'*');
+// Sans âge encodé, l'abaque se place à l'âge dont le poids médian est le plus proche. Cet âge n'est jamais transmis aux doses.
+function placer(){if(st.su){st.est=false;return}
+ const k=st.kg;if(k!=null&&k>=lms('poids',st.s,0,-Z)&&k<=lms('poids',st.s,18,0)){let b=0,d=1e9;for(let m=0;m<=216;m+=m<24?1:6){const q=Math.abs(lms('poids',st.s,m/12,0)-k);if(q<d){d=q;b=m}}st.m=b;st.u=b<24?'M':'A';st.est=true}
+ else if(st.est){st.m=60;st.u='A';st.est=false}}
+const zone=()=>{const a=st.m/12,k=st.kg;return k<lms('poids',st.s,a,-Z)?'sous p3':k>lms('poids',st.s,a,Z)?'au-dessus de p97':'entre p3 et p97'};
+function avis(){const t=[];if(mauvais)t.push('Poids : encodez un nombre entre 0,5 et 100 kg.');if(repris)t.push(repris+' Vérifiez qu’il s’agit du même patient.');
+ if(st.est)t.push('Âge non encodé : position estimée d’après le poids. Réglez l’âge pour le préciser.');else if(st.kg!=null&&!st.su)t.push('Poids hors des courbes : réglez l’âge.');$('av').textContent=t.join(' ')}
 const rows=$('rows');
 rows.innerHTML=P.map((p,i)=>`<section class="row ${p.c||''}"><h2>${p.n}<small>${p.d}</small></h2><div><div class="v" id="v${i}"></div><p id="p${i}"></p></div><svg id="g${i}" aria-hidden="true"></svg></section>`).join('')+'<div class="row ax"><svg id="ax" aria-hidden="true" style="grid-column:-2/-1"></svg></div>';
 const R=8,xs=(a,w)=>4+Math.sqrt(a/18)*(w-4-R);
 const val=p=>{const a=st.m/12,f=p.f||f0,g=k=>p[k]?p[k](a,st.s):null;
 if((g('mid')??g('lo'))==null)return{t:'—',r:'non défini avant 1 mois'};
-return p.mid?{t:f(g('mid')),r:p.lo?`p3 ${f(g('lo'))} – p97 ${f(g('hi'))}`:''}:{t:f(g('lo'))+' – '+f(g('hi')),r:''}};
+return p.mid?{t:f(g('mid')),r:(p.lo?`p3 ${f(g('lo'))} – p97 ${f(g('hi'))}`:'')+(p.n=='Poids'&&st.kg!=null?` · Encodé : ${(''+st.kg).replace('.',',')} kg${st.est?'':', '+zone()}`:'')}:{t:f(g('lo'))+' – '+f(g('hi')),r:''}};
 const lab=()=>{const m=st.m,y=Math.floor(m/12),r=m%12;if(st.u=='M')return m+' mois';return y==0?r+' mois':y+(y>1?' ans':' an')+(r?' '+r+' mois':'')};
 function draw(){const a=st.m/12;
 P.forEach((p,i)=>{const v=val(p);$('v'+i).textContent=v.t;if(v.t!='—'){const u=document.createElement('small');u.textContent=' '+p.u;$('v'+i).append(u)}$('p'+i).textContent=v.r;
@@ -88,17 +98,23 @@ if(p.lo)o+=`<path d="M${L('lo').join('L')}L${L('hi').reverse().join('L')}Z" fill
 for(const k of p.mid?['mid']:['lo','hi'])o+=`<path d="M${L(k).join('L')}" fill="none" stroke="${col}" stroke-width="2.5"/>`;
 const X=xs(a,w);o+=`<path d="M${X} 0V${h}" stroke="var(--ink)" stroke-width="1.5"/>`;
 for(const k of p.mid?['mid']:['lo','hi']){const q=p[k](a,st.s);if(q!=null)o+=`<circle cx="${X}" cy="${Y(q)}" r="5" fill="${col}" stroke="var(--bg)" stroke-width="2"/>`}
+if(p.n=='Poids'&&st.kg!=null)o+=`<circle cx="${X}" cy="${Y(st.kg)}" r="6" fill="none" stroke="var(--hot)" stroke-width="3"/>`;
 e.innerHTML=o});
 const e=$('ax'),w=e.clientWidth;e.innerHTML=[0,1,2,5,10,18].map(t=>`<text x="${xs(t,w)+(t==18?R:0)}" y="15" text-anchor="${t==0?'start':t==18?'end':'middle'}">${t==18?'18 ans':t}</text>`).join('')}
-function ui(){const M=st.u=='M',r=$('r');r.min=0;r.max=M?36:18;r.step=M?1:.5;r.value=M?st.m:st.m/12;r.setAttribute('aria-valuetext',lab());$('age').textContent=lab();
+function ui(){const M=st.u=='M',r=$('r');r.min=0;r.max=M?36:18;r.step=M?1:.5;r.value=M?st.m:st.m/12;r.setAttribute('aria-valuetext',lab());$('age').textContent=(st.est?'≈ ':'')+lab();avis();$('uM').disabled=st.su&&st.m>36;
 for(const[i,b]of[['sF',st.s=='F'],['sG',st.s=='G'],['uM',M],['uA',!M]])$(i).setAttribute('aria-pressed',b);draw()}
 const set=m=>{const M=st.u=='M',q=M?1:6;st.m=Math.min(M?36:216,Math.max(0,Math.round(m/q)*q));ui()};
-$('r').oninput=e=>set(e.target.value*(st.u=='M'?1:12));
-$('dn').onclick=()=>set(st.m-(st.u=='M'?1:6));$('up').onclick=()=>set(st.m+(st.u=='M'?1:6));
-$('sF').onclick=()=>{st.s='F';ui()};$('sG').onclick=()=>{st.s='G';ui()};
-$('uM').onclick=()=>{st.u='M';set(st.m)};$('uA').onclick=()=>{st.u='A';set(st.m)};
-P.forEach((p,i)=>$('g'+i).onclick=e=>{const b=$('g'+i).getBoundingClientRect();const a=18*Math.min(1,Math.max(0,(e.clientX-b.left-4)/(b.width-4-R)))**2;st.u=a<2?'M':'A';set(a*12)});
-$('cp').onclick=async()=>{const t=(st.s=='F'?'Fille':'Garçon')+', '+lab()+'\n'+P.map(p=>{const v=val(p);return p.n+' ('+p.d+') : '+(v.t=='—'?v.r:v.t+' '+p.u+(v.r?' ('+v.r+')':''))}).join('\n');
+const regler=m=>{st.su=true;st.est=false;repris='';set(m);envoyer({m:st.m,u:st.u})};
+$('r').oninput=e=>regler(e.target.value*(st.u=='M'?1:12));
+$('dn').onclick=()=>regler(st.m-(st.u=='M'?1:6));$('up').onclick=()=>regler(st.m+(st.u=='M'?1:6));
+$('sF').onclick=()=>{st.s='F';placer();ui()};$('sG').onclick=()=>{st.s='G';placer();ui()};
+$('uM').onclick=()=>{if(st.su&&st.m>36)return;st.u='M';st.su?ui():set(st.m)};$('uA').onclick=()=>{st.u='A';st.su?ui():set(st.m)};
+$('kg').oninput=()=>{const t=$('kg').value.trim(),x=/^\d+([.,]\d+)?$/.test(t)?+t.replace(',','.'):NaN,ok=x>=.5&&x<=100;repris='';mauvais=t!==''&&!ok;st.kg=ok?x:null;placer();ui();envoyer({kg:st.kg})};
+window.recevoirPatient=p=>{if('kg' in p){st.kg=p.kg;mauvais=false;$('kg').value=p.kg==null?'':(''+p.kg).replace('.',',')}
+ if('m' in p){st.su=p.m!=null;st.est=false;if(st.su){st.m=p.m;st.u=p.u}else{st.m=60;st.u='A'}}
+ const l=[st.kg!=null&&'poids',st.su&&'âge'].filter(Boolean).join(' et ');repris=l?'Repris de Doses enfant : '+l+'.':'';placer();ui()};
+P.forEach((p,i)=>$('g'+i).onclick=e=>{const b=$('g'+i).getBoundingClientRect();const a=18*Math.min(1,Math.max(0,(e.clientX-b.left-4)/(b.width-4-R)))**2;st.u=a<2?'M':'A';regler(a*12)});
+$('cp').onclick=async()=>{const t=(st.s=='F'?'Fille':'Garçon')+', '+(st.est?'âge estimé d’après le poids : ':'')+lab()+'\n'+P.map(p=>{const v=val(p);return p.n+' ('+p.d+') : '+(v.t=='—'?v.r:v.t+' '+p.u+(v.r?' ('+v.r+')':''))}).join('\n');
 try{await navigator.clipboard.writeText(t);$('cp').textContent='Copié'}catch{$('cp').textContent='Copie impossible'}setTimeout(()=>$('cp').textContent='Copier les valeurs',1800)};
 const ro=new ResizeObserver(draw);ro.observe(rows);
 const h=window.claude?.hot,go=d=>{if(d&&d.s)st=d;ui()};h?.snapshot?.(()=>st);h?.ready?h.ready(go):go(h?.data);
@@ -111,10 +127,14 @@ html:root[data-theme=light]{--bg:#ECE8F0;--raised:#F8F6FA;--raised2:#E2DCE9;--li
 html body{font-family:"Atkinson",system-ui,sans-serif}
 html body :focus-visible{outline-color:var(--accent)}
 .manuel{border-left:4px solid var(--accent);background:var(--raised);padding:8px 10px;border-radius:0 6px 6px 0;font-size:15px;line-height:1.35;margin:8px 0}
-.top{display:none}a{color:var(--link)}</style>
+.top{display:none}a{color:var(--link)}button:disabled{opacity:.4;cursor:default}
+.pds{display:flex;align-items:center;gap:6px;justify-self:end;font-weight:700}.pds input{font:inherit;font-size:20px;color:inherit;width:78px;height:44px;padding:0 8px;border:2px solid var(--bink);border-radius:10px;background:var(--bg)}
+#av:empty{display:none}
+@media(min-width:521px){.ctl .in{grid-template-columns:auto 1fr auto auto}}
+@media(max-width:520px){.ctl .in{grid-template-columns:1fr auto}#age{grid-column:1;font-size:24px}.pds{grid-column:2;grid-row:1}}</style>
 <script>/* Liaison avec l'appli : thème, taille du texte, situation à ouvrir */
 addEventListener('message',e=>{if(e.source!==parent)return;const d=e.data||{},r=document.documentElement;
-if(d.theme)r.dataset.theme=d.theme;if(d.fs)r.style.zoom=d.fs/17;
+if(d.theme)r.dataset.theme=d.theme;if(d.patient)window.recevoirPatient?.(d.patient);if(d.fs)r.style.zoom=d.fs/17;
 if(d.sit)document.querySelector('#chips [data-s="'+d.sit+'"]')?.click()});
 parent.postMessage({outil:'pret'},'*');
 </script>

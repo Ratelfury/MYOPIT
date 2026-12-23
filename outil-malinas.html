@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Score de Malinas</title>
+<style>
+:root{color-scheme:light dark;--low:light-dark(#b3261e,#ff9a90);--ok:light-dark(#1b6e53,#7fd6b4);--lowb:light-dark(#fbe3e0,#3d2220);--okb:light-dark(#dff2ea,#17362d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.45}
+h2,p{margin:0}button{font:inherit;color:inherit;cursor:pointer;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--raised)}
+:focus-visible{outline:3px solid;outline-offset:2px}
+main{max-width:820px;margin:auto;padding:14px 16px 24px}
+fieldset{border:0;padding:0;margin:16px 0 0}legend{font-weight:700;padding:0;margin-bottom:6px}
+.aide{font-size:14px;color:var(--muted);margin-bottom:6px;line-height:1.35}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.opts label{position:relative;display:block;cursor:pointer}
+.opts input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.opts span{display:block;height:100%;min-height:68px;padding:6px 10px;border:2px solid var(--line);border-radius:8px;background:var(--raised);font-size:15px;line-height:1.25}
+.opts b{display:block;font-size:21px;line-height:1.2}
+input:checked+span{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+input:focus-visible+span{outline:3px solid var(--ink);outline-offset:2px}
+#res{position:sticky;bottom:0;background:var(--bg);border-top:2px solid var(--ink);z-index:2}
+#res>div{max-width:820px;margin:auto;padding:10px 16px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:center}
+#n{font-size:34px;font-weight:700;line-height:1;white-space:nowrap}#n small{font-size:18px}
+#t{line-height:1.3}#t b{display:block}
+#res.haut{background:var(--lowb)}#res.haut #n,#res.haut #t b{color:var(--low)}
+#res.bas{background:var(--okb)}#res.bas #n,#res.bas #t b{color:var(--ok)}
+</style></head><body>
+<main>
+<p class="manuel">Pour toute patiente enceinte de 26 semaines ou plus avec envie de pousser. Ne pas effectuer de toucher vaginal.</p>
+<form id="f" autocomplete="off"></form>
+<button id="r" type="button" style="margin-top:16px;width:100%">Effacer la cotation</button>
+<p class="aide" style="margin-top:18px">Source : OP 1 du manuel, « Évaluation de l’imminence d’un accouchement ». Aide au calcul, ne remplace pas le jugement clinique.</p>
+</main>
+<div id="res"><div><div id="n">–<small>/10</small></div><div id="t" role="status"></div></div></div>
+<script>
+{
+/* Cotation et seuil recopiés de l'OP 1 */
+const C=[
+['Parité',['1','2','3 et plus'],'Accouchement en cours compris : 1 = premier accouchement.'],
+['Durée du travail',['< 3 h','3 à 5 h','> 5 h']],
+['Durée des contractions',['< 1 minute','1 minute','> 1 minute']],
+['Intervalle des contractions',['> 5 minutes','3 à 5 minutes','< 3 minutes']],
+['Perte des eaux',['Non','< 1 h','> 1 h'],'1 h pile n’est pas classée par le manuel : 2 est le choix le plus prudent.']];
+const SEUIL=6,$=i=>document.getElementById(i),e=s=>s.replace('<','&lt;');
+$('f').innerHTML=C.map(([n,o,a],i)=>`<fieldset><legend>${n}</legend>${a?`<p class="aide">${a}</p>`:''}<div class="opts">${o.map((d,v)=>`<label><input type="radio" id="m${i}-${v}" name="m${i}" value="${v}"><span><b>${v}</b>${e(d)}</span></label>`).join('')}</div></fieldset>`).join('');
+function calc(v){const n=v.reduce((a,b)=>a+(b??0),0),reste=v.filter(x=>x==null).length;return{n,reste,k:n>=SEUIL?'haut':reste?'':'bas'}}
+function draw(){
+ const v=C.map((_,i)=>{const x=document.querySelector(`input[name=m${i}]:checked`);return x?+x.value:null}),r=calc(v),R=r.reste?`${r.reste} critère${r.reste>1?'s':''} à coter`:'';
+ $('res').className=r.k;$('n').innerHTML=(r.reste==5?'–':r.n)+'<small>/10</small>';
+ $('t').innerHTML=r.k=='haut'?`<b>Menace d’accouchement imminent</b>Renfort SMUR via la CS 112. Envisager un accouchement préhospitalier.${R?' ('+R+', seuil déjà atteint)':''}`
+  :r.k=='bas'?'<b>Transport PIT seul</b>Transport possible vers une structure hospitalière avec maternité.':R;
+}
+$('f').addEventListener('change',draw);$('f').onsubmit=x=>x.preventDefault();
+$('r').onclick=()=>{$('f').reset();draw();scrollTo(0,0)};
+draw();
+}
+</script>
+<style>/* Habillage commun aux outils : couleurs et police de l'appli OP PIT */
+@font-face{font-family:"Atkinson";src:url(atkinson-hyperlegible-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Atkinson";src:url(atkinson-hyperlegible-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
+html:root{--bg:#272138;--raised:#342D47;--raised2:#3D3553;--line:#4A4260;--ink:#E8E2EE;--muted:#ABA2BC;--accent:#E6B469;--on-accent:#2A2118;--link:#F0C98A;
+--soft:var(--muted);--mut:var(--muted);--mute:var(--muted);--band:var(--raised);--bink:var(--ink);--panel:var(--raised);--pan:var(--raised);--field:var(--bg);--pet:#4B3F6B;--act:var(--accent);--actink:var(--on-accent);--on:var(--accent);--onink:var(--on-accent);--curve:var(--accent);--fill:color-mix(in srgb,var(--accent) 28%,transparent)}
+html:root[data-theme=light]{--bg:#ECE8F0;--raised:#F8F6FA;--raised2:#E2DCE9;--line:#C7BFD2;--ink:#2A2438;--muted:#62596F;--accent:#7A4E0E;--on-accent:#FFF9F0;--link:#7A4E0E}
+html body{font-family:"Atkinson",system-ui,sans-serif}
+html body :focus-visible{outline-color:var(--accent)}
+.manuel{border-left:4px solid var(--accent);background:var(--raised);padding:8px 10px;border-radius:0 6px 6px 0;font-size:15px;line-height:1.35;margin:8px 0}
+</style>
+<script>/* Liaison avec l'appli : thème, taille du texte, situation à ouvrir */
+addEventListener('message',e=>{if(e.source!==parent)return;const d=e.data||{},r=document.documentElement;
+if(d.theme)r.dataset.theme=d.theme;if(d.patient)window.recevoirPatient?.(d.patient);if(d.fs)r.style.zoom=d.fs/17;
+if(d.sit)document.querySelector('#chips [data-s="'+d.sit+'"]')?.click()});
+parent.postMessage({outil:'pret'},'*');
+</script>
+</body></html>
